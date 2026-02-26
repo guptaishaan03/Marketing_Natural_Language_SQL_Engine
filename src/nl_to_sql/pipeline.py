@@ -1,0 +1,170 @@
+"""
+End-to-end NL-to-SQL pipeline: input → validation → LLM → guardrails → execution.
+Orchestrates all steps with graceful fallbacks at each stage.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+from .input_validation import validate_input, extract_entities
+from .prompt import build_prompt
+from .llm import generate_sql
+from .executor import execute, validate_read_only, validate_tables, DEFAULT_DB_PATH
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+@dataclass
+class PipelineResult:
+    success: bool
+    question: str
+    sql: str | None
+    results: list[dict]
+    columns: list[str] | None
+    error: str | None
+    row_count: int
+    stage: str  # input_validated | sql_generated | sql_validated | executed | failed
+    entities: dict  # extracted from question (time_range, top_n, verticals)
+
+
+def run_pipeline(
+    question: str,
+    db_path: Path | str = DEFAULT_DB_PATH,
+) -> PipelineResult:
+    """
+    Run the full NL-to-SQL pipeline with fallbacks at each stage.
+    Returns PipelineResult with success flag, data, and error info.
+    """
+    db_path = Path(db_path) if db_path else DEFAULT_DB_PATH
+
+    # -------------------------------------------------------------------------
+    # Stage 1: Input validation
+    # -------------------------------------------------------------------------
+    validation = validate_input(question)
+    if not validation.valid:
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=None,
+            results=[],
+            columns=None,
+            error=validation.error,
+            row_count=0,
+            stage="input_validated",
+            entities={},
+        )
+    question = validation.sanitized
+    entities = extract_entities(question)
+
+    # -------------------------------------------------------------------------
+    # Stage 2: Generate SQL (LLM → demo fallback)
+    # -------------------------------------------------------------------------
+    sql, sql_error = generate_sql(question)
+    if sql is None:
+        error_msg = (
+            sql_error
+            if sql_error
+            else "Could not generate SQL. Ensure LM Studio is running with the model loaded, or try rephrasing. Known questions work in demo mode."
+        )
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=None,
+            results=[],
+            columns=None,
+            error=error_msg,
+            row_count=0,
+            stage="sql_generated",
+            entities=entities,
+        )
+
+    # Normalize: strip whitespace, ensure single statement
+    sql = sql.strip().rstrip(";")
+
+    # -------------------------------------------------------------------------
+    # Stage 3: Guardrails (read-only, table whitelist)
+    # -------------------------------------------------------------------------
+    ok, err = validate_read_only(sql)
+    if not ok:
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=sql,
+            results=[],
+            columns=None,
+            error=f"Generated query rejected: {err}",
+            row_count=0,
+            stage="sql_validated",
+            entities=entities,
+        )
+    ok, err = validate_tables(sql)
+    if not ok:
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=sql,
+            results=[],
+            columns=None,
+            error=f"Generated query rejected: {err}",
+            row_count=0,
+            stage="sql_validated",
+            entities=entities,
+        )
+
+    # -------------------------------------------------------------------------
+    # Stage 4: Database check
+    # -------------------------------------------------------------------------
+    if not db_path.exists():
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=sql,
+            results=[],
+            columns=None,
+            error="Database not found. Run: python scripts/seed_data.py",
+            row_count=0,
+            stage="executed",
+            entities=entities,
+        )
+
+    # -------------------------------------------------------------------------
+    # Stage 5: Execute
+    # -------------------------------------------------------------------------
+    try:
+        rows, columns, err = execute(sql, db_path=db_path)
+    except Exception as e:
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=sql,
+            results=[],
+            columns=None,
+            error=f"Execution failed: {str(e)}",
+            row_count=0,
+            stage="executed",
+            entities=entities,
+        )
+
+    if err:
+        return PipelineResult(
+            success=False,
+            question=question,
+            sql=sql,
+            results=[],
+            columns=None,
+            error=err,
+            row_count=0,
+            stage="executed",
+            entities=entities,
+        )
+
+    return PipelineResult(
+        success=True,
+        question=question,
+        sql=sql,
+        results=rows,
+        columns=columns or [],
+        error=None,
+        row_count=len(rows),
+        stage="executed",
+        entities=entities,
+    )

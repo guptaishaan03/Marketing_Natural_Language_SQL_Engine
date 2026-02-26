@@ -1,0 +1,1 @@
+# Affiliati NL-to-SQL

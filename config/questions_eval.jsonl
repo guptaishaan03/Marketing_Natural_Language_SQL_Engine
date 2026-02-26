@@ -1,0 +1,20 @@
+{"category": "funnel", "question": "How many leads did we get last week?", "expected_tables": ["leads"]}
+{"category": "funnel", "question": "What was our click-to-lead conversion rate last month?", "expected_tables": ["clicks", "leads"]}
+{"category": "funnel", "question": "Show me lead-to-funded rate by campaign for this quarter", "expected_tables": ["leads", "campaigns"]}
+{"category": "funnel", "question": "How many funded accounts did we get from affiliate 5 this week?", "expected_tables": ["leads", "affiliates"]}
+{"category": "affiliate", "question": "Which affiliates had the best CPA for fintech last month?", "expected_tables": ["affiliates", "leads", "commissions"]}
+{"category": "affiliate", "question": "Top 10 affiliates by revenue in the last 90 days", "expected_tables": ["affiliates", "revenue"]}
+{"category": "affiliate", "question": "Which affiliates have above-average fraud rates?", "expected_tables": ["affiliates", "leads"]}
+{"category": "affiliate", "question": "Compare affiliate 1 vs affiliate 2 on conversion rate and total leads", "expected_tables": ["affiliates", "leads"]}
+{"category": "traffic", "question": "What's our average fraud score by traffic source?", "expected_tables": ["clicks", "leads"]}
+{"category": "traffic", "question": "Which verticals have the highest number of leads?", "expected_tables": ["campaigns", "leads"]}
+{"category": "traffic", "question": "Show me campaigns with fraud rate above 5%", "expected_tables": ["campaigns", "leads"]}
+{"category": "revenue", "question": "Total margin by vertical for this quarter", "expected_tables": ["revenue", "commissions", "campaigns"]}
+{"category": "revenue", "question": "Revenue vs commission cost by affiliate for insurance campaigns", "expected_tables": ["revenue", "commissions", "affiliates", "campaigns"]}
+{"category": "revenue", "question": "What's our blended CPA across all fintech campaigns?", "expected_tables": ["commissions", "leads", "campaigns"]}
+{"category": "time", "question": "Leads per day for the last 7 days", "expected_tables": ["leads"]}
+{"category": "time", "question": "Month-over-month growth in funded accounts", "expected_tables": ["leads"]}
+{"category": "time", "question": "YTD revenue by campaign", "expected_tables": ["revenue", "campaigns"]}
+{"category": "simple", "question": "How many active affiliates do we have?", "expected_tables": ["affiliates"]}
+{"category": "simple", "question": "List all campaigns in the fintech vertical", "expected_tables": ["campaigns"]}
+{"category": "simple", "question": "Total commissions paid this month", "expected_tables": ["commissions"]}

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+venv/
+.venv/
+*.pyc
+.env
+
+# Data (regenerate with: python scripts/seed_data.py)
+data/*.db
+data/feedback.jsonl
+
+# IDE
+.idea/
+.vscode/
+*.swp
