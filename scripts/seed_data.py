@@ -3,10 +3,19 @@
 Generate synthetic seed data for Affiliati NL-to-SQL prototype.
 Creates 10K+ rows across affiliates, campaigns, clicks, leads, conversions, commissions, revenue.
 """
+import os
 import sqlite3
 import random
 from datetime import datetime, timedelta
 from pathlib import Path
+
+# Determinism (hardening step 0): a pinned RNG seed and a fixed reference
+# "now" make the seeded database byte-reproducible, so eval scores are
+# comparable across runs and days. Override the reference date only via
+# SEED_NOW (ISO format) when intentionally re-baselining the dataset.
+random.seed(20261202)
+REFERENCE_NOW = (datetime.fromisoformat(os.environ["SEED_NOW"])
+                 if os.environ.get("SEED_NOW") else datetime(2026, 12, 2, 12, 0, 0))
 
 # Paths
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,7 +43,7 @@ def generate_affiliates(n: int = 30) -> list[tuple]:
         name = f"Affiliate_{i}" if i <= 10 else f"Partner_{i}"
         vertical = random.choice(VERTICALS)
         status = "active" if random.random() > 0.1 else "paused"
-        join_date = (datetime.now() - timedelta(days=random.randint(90, 730))).strftime("%Y-%m-%d")
+        join_date = (REFERENCE_NOW - timedelta(days=random.randint(90, 730))).strftime("%Y-%m-%d")
         affiliates.append((name, vertical, status, join_date))
     return affiliates
 
@@ -47,8 +56,8 @@ def generate_campaigns(n: int = 25) -> list[tuple]:
         vertical = random.choice(VERTICALS)
         pricing = random.choice(PRICING_MODELS)
         status = "active" if random.random() > 0.15 else "paused"
-        start = (datetime.now() - timedelta(days=random.randint(60, 365))).strftime("%Y-%m-%d")
-        end = None if status == "active" else (datetime.now() - timedelta(days=random.randint(1, 30))).strftime("%Y-%m-%d")
+        start = (REFERENCE_NOW - timedelta(days=random.randint(60, 365))).strftime("%Y-%m-%d")
+        end = None if status == "active" else (REFERENCE_NOW - timedelta(days=random.randint(1, 30))).strftime("%Y-%m-%d")
         campaigns.append((brand, vertical, pricing, status, start, end))
     return campaigns
 
@@ -59,7 +68,7 @@ def generate_clicks(n: int, affiliate_ids: list[int], campaign_windows: list[tup
     for i in range(n):
         campaign_id, start_str, end_str = random.choice(campaign_windows)
         start = datetime.strptime(start_str, "%Y-%m-%d")
-        end = datetime.strptime(end_str, "%Y-%m-%d") if end_str else datetime.now()
+        end = datetime.strptime(end_str, "%Y-%m-%d") if end_str else REFERENCE_NOW
         span_sec = max(0, int((end - start).total_seconds()))
         event_ts = start + timedelta(seconds=random.randint(0, span_sec) if span_sec > 0 else 0)
         event_ts_str = event_ts.strftime("%Y-%m-%d %H:%M:%S")
@@ -145,7 +154,7 @@ def run():
     conn.commit()
 
     # 5. Conversions (for funded leads; created_at must be >= lead created_at, <= now)
-    now = datetime.now()
+    now = REFERENCE_NOW
     cur.execute("SELECT lead_id, created_at FROM leads WHERE status = 'funded'")
     funded_leads = cur.fetchall()
     for lead_id, lead_created_str in funded_leads:
@@ -162,7 +171,7 @@ def run():
     conn.commit()
 
     # 6. Commissions (for funded leads; paid_at must be >= lead created_at, <= now)
-    now = datetime.now()
+    now = REFERENCE_NOW
     cur.execute("SELECT lead_id, affiliate_id, created_at FROM leads WHERE status = 'funded'")
     for lead_id, affiliate_id, lead_created_str in cur.fetchall():
         lead_created = datetime.strptime(lead_created_str, "%Y-%m-%d %H:%M:%S")
@@ -182,11 +191,11 @@ def run():
     revenue_leads = random.sample(funded, k=min(len(funded), len(funded) // 2))
     for lead_id in revenue_leads:
         amount = round(random.uniform(100, 800), 2)
-        start = (datetime.now() - timedelta(days=random.randint(30, 90))).strftime("%Y-%m-%d")
-        end = (datetime.now() - timedelta(days=random.randint(0, 30))).strftime("%Y-%m-%d")
+        start = (REFERENCE_NOW - timedelta(days=random.randint(30, 90))).strftime("%Y-%m-%d")
+        end = (REFERENCE_NOW - timedelta(days=random.randint(0, 30))).strftime("%Y-%m-%d")
         cur.execute(
-            "INSERT INTO revenue (lead_id, amount, period_start, period_end) VALUES (?, ?, ?, ?)",
-            (lead_id, amount, start, end),
+            "INSERT INTO revenue (lead_id, amount, period_start, period_end, created_at) VALUES (?, ?, ?, ?, ?)",
+            (lead_id, amount, start, end, REFERENCE_NOW.strftime("%Y-%m-%d %H:%M:%S")),
         )
     conn.commit()
 
