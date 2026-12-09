@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "ambiguity": {
+      "description": "Every contested term in the question, its readings, and what was chosen. Empty for a clean question.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "description": "Why chosen: project_definition | explicit_in_question | user_clarification",
+            "type": "string"
+          },
+          "chosen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "needs_clarification": {
+            "type": "boolean"
+          },
+          "readings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "term": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "dimensions": {
+      "description": "Group-by fields as canonical refs. A time dimension carries grain.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "grain": {
+            "enum": [
+              "day",
+              "month",
+              "quarter",
+              "year"
+            ]
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "entity": {
+      "description": "The primary thing being counted, measured or listed. Must be a table in semantic_layer.yaml.",
+      "enum": [
+        "affiliates",
+        "campaigns",
+        "clicks",
+        "leads",
+        "conversions",
+        "commissions",
+        "revenue"
+      ]
+    },
+    "filters": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "in",
+              "is_null",
+              "is_not_null"
+            ]
+          },
+          "value": {}
+        },
+        "required": [
+          "field",
+          "op"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "having": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "measure_kind": {
+            "enum": [
+              "count",
+              "sum",
+              "avg"
+            ]
+          },
+          "op": {
+            "enum": [
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "=",
+              "!="
+            ]
+          },
+          "value": {},
+          "value_ref": {
+            "description": "e.g. global_avg(leads.fraud_score) for above-average questions",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "limit": {
+      "minimum": 1,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "measure": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "description": "For ratio: {kind: count|sum, field, filters: [...]}",
+          "type": "object"
+        },
+        "field": {
+          "description": "Canonical table.column ref, e.g. leads.fraud_score. Required except for ratio/derived.",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "count",
+            "sum",
+            "avg",
+            "ratio",
+            "list",
+            "derived"
+          ]
+        },
+        "metric_ref": {
+          "description": "A metric name from semantic_layer.yaml (cpa, margin, click_to_lead_pct, ...). Required for derived; optional disambiguator for ratio.",
+          "type": "string"
+        },
+        "numerator": {
+          "description": "For ratio: {kind: count|sum, field, filters: [...]}",
+          "type": "object"
+        },
+        "round": {
+          "maximum": 4,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "IR v1.2 (additive): for kind=list, all columns to show, primary first (e.g. ['leads.lead_id','leads.status'] for 'leads with their status'). When present it supersedes 'field' for the select list."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "order_by": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "enum": [
+              "measure",
+              "dimension",
+              "field"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "description": "Required when by='field': the canonical table.column to order by (e.g. affiliates.join_date for 'most recently joined'). Added in IR v1.1 (additive; holdout H12 exposed the gap)."
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "preferred_source": {
+      "description": "Optional hint: a precomputed view (v_funnel_by_campaign, v_affiliate_performance) whose definitions already match this intent. The compiler may ignore it if definitions differ.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "description": "ambiguous = more than one defensible reading and the choice changes the answer; unanswerable = the schema cannot answer it. Both are first-class outcomes, never silently guessed.",
+      "enum": [
+        "answerable",
+        "ambiguous",
+        "unanswerable"
+      ]
+    },
+    "time": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "description": "The EVENT time column for this entity (clicks.event_ts vs leads.created_at \u2014 semantic layer decides).",
+          "type": "string"
+        },
+        "window": {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "const": "data_reference",
+              "description": "Relative windows ALWAYS anchor to MAX of the data's time field, never wall-clock now."
+            },
+            "days": {
+              "type": "integer"
+            },
+            "period": {
+              "enum": [
+                "this_month",
+                "last_month",
+                "this_quarter",
+                "this_year"
+              ]
+            },
+            "type": {
+              "enum": [
+                "relative_last_days",
+                "calendar_period"
+              ]
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "unanswerable_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "const": "intent/1"
+    },
+    "id": {
+      "type": "string",
+      "description": "Eval-file metadata only; a live parser output does not need it."
+    },
+    "question": {
+      "type": "string",
+      "description": "Eval-file metadata only: the source question this intent annotates."
+    }
+  },
+  "required": [
+    "version",
+    "status",
+    "entity",
+    "measure"
+  ],
+  "title": "Intent IR v1 \u2014 what a question asks, before any SQL exists",
+  "type": "object"
+}
