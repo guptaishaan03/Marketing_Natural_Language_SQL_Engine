@@ -1,0 +1,24 @@
+{"id": "G01", "sql": "SELECT COUNT(a.affiliate_id) AS result FROM affiliates a WHERE a.status = 'paused'"}
+{"id": "G02", "sql": "SELECT c.brand_name FROM campaigns c WHERE c.vertical = 'insurance' AND c.pricing_model = 'CPA'"}
+{"id": "G03", "sql": "SELECT SUM(cm.amount) AS result FROM commissions cm"}
+{"id": "G04", "sql": "SELECT 100.0 * (SELECT COUNT(lead_id) FROM leads) / (SELECT COUNT(click_id) FROM clicks) AS click_to_lead_pct"}
+{"id": "G05", "sql": "SELECT c.brand_name, COUNT(l.lead_id) AS result FROM leads l JOIN campaigns c ON l.campaign_id = c.campaign_id WHERE l.status = 'funded' GROUP BY c.brand_name"}
+{"id": "G06", "sql": "SELECT c.vertical, ROUND(100.0 * SUM(CASE WHEN l.status = 'funded' THEN 1 ELSE 0 END) / COUNT(l.lead_id), 2) AS lead_to_funded_pct FROM leads l JOIN campaigns c ON l.campaign_id = c.campaign_id GROUP BY c.vertical ORDER BY lead_to_funded_pct DESC"}
+{"id": "G07", "sql": "SELECT a.name, ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN affiliates a ON l.affiliate_id = a.affiliate_id GROUP BY a.name ORDER BY result DESC LIMIT 5"}
+{"id": "G08", "sql": "SELECT a.name, ROUND(AVG(l.fraud_score), 2) AS result FROM leads l JOIN affiliates a ON l.affiliate_id = a.affiliate_id GROUP BY a.name HAVING AVG(l.fraud_score) > (SELECT AVG(fraud_score) FROM leads)"}
+{"id": "G09", "sql": "SELECT a.name, ROUND(SUM(cm.amount), 2) AS result FROM commissions cm JOIN affiliates a ON cm.affiliate_id = a.affiliate_id JOIN leads l ON cm.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id WHERE c.vertical = 'insurance' GROUP BY a.name"}
+{"id": "G10", "sql": "SELECT cl.traffic_source, COUNT(cl.click_id) AS result FROM clicks cl GROUP BY cl.traffic_source"}
+{"id": "G11", "sql": "SELECT cl.device_type, ROUND(AVG(l.fraud_score), 2) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id GROUP BY cl.device_type"}
+{"id": "G12", "sql": "SELECT c.brand_name, COUNT(l.lead_id) AS result FROM leads l JOIN campaigns c ON l.campaign_id = c.campaign_id WHERE l.fraud_score > 80 GROUP BY c.brand_name ORDER BY result DESC"}
+{"id": "G13", "sql": "SELECT SUM(r.amount) AS result FROM revenue r"}
+{"id": "G14", "sql": "SELECT c.vertical, ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id GROUP BY c.vertical"}
+{"id": "G15", "sql": "SELECT c.vertical, ROUND(COALESCE(SUM(r.amount), 0) - COALESCE(SUM(cm.amount), 0), 2) AS margin FROM leads l JOIN campaigns c ON l.campaign_id = c.campaign_id LEFT JOIN revenue r ON r.lead_id = l.lead_id LEFT JOIN commissions cm ON cm.lead_id = l.lead_id GROUP BY c.vertical ORDER BY margin DESC"}
+{"id": "G16", "sql": "SELECT COUNT(l.lead_id) AS result FROM leads l WHERE l.created_at >= datetime((SELECT MAX(created_at) FROM leads), '-30 days')"}
+{"id": "G17", "sql": "SELECT strftime('%Y-%m', l.created_at), COUNT(l.lead_id) AS result FROM leads l GROUP BY strftime('%Y-%m', l.created_at)"}
+{"id": "G18", "sql": "SELECT COUNT(l.lead_id) AS result FROM leads l WHERE l.status = 'funded' AND l.created_at >= datetime((SELECT MAX(created_at) FROM leads), '-7 days')"}
+{"id": "G19", "sql": "SELECT cl.traffic_source, ROUND(100.0 * COUNT(DISTINCT l.lead_id) / COUNT(DISTINCT cl.click_id), 2) AS click_to_lead_pct FROM clicks cl LEFT JOIN leads l ON l.click_id = cl.click_id GROUP BY cl.traffic_source ORDER BY click_to_lead_pct DESC"}
+{"id": "G20", "sql": "SELECT c.vertical, ROUND(AVG(cv.amount), 2) AS result FROM conversions cv JOIN leads l ON cv.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id GROUP BY c.vertical"}
+{"id": "G21", "sql": "SELECT a.name, COUNT(l.lead_id) AS result FROM leads l JOIN affiliates a ON l.affiliate_id = a.affiliate_id WHERE l.status = 'funded' GROUP BY a.name ORDER BY result DESC LIMIT 1"}
+{"id": "G22", "sql": "SELECT brand_name, click_to_lead_pct FROM v_funnel_by_campaign ORDER BY click_to_lead_pct DESC LIMIT 1"}
+{"id": "G23", "sql": "SELECT COUNT(c.campaign_id) AS result FROM campaigns c WHERE c.status = 'active' AND c.end_date IS NULL"}
+{"id": "G24", "sql": "SELECT l.status, ROUND(AVG(l.time_on_page_sec), 1) AS result FROM leads l WHERE l.status IN ('funded', 'rejected') GROUP BY l.status"}

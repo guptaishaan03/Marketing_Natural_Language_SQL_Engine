@@ -1,0 +1,86 @@
+# Benchmark Results — Real Spider + Held-Out (2026-12-08)
+
+## Real Spider (official release, downloaded this session)
+Source: official Spider zip (via HF mirror HAL-9001/spider-databases):
+dev.json (1,034 questions, 20 databases), tables.json, real .sqlite DBs.
+Also downloaded: official BIRD dev (1,534 questions + gold SQL + evidence,
+birdsql/bird_sql_dev_20251106) — questions in hand; BIRD's databases ship
+separately, so BIRD execution is not yet run. Claiming otherwise would be
+inventing a result.
+
+### Direct LLM -> SQL baseline (Groq gpt-oss-120b, temp 0, DDL in prompt)
+Subset: first 15 dev questions x concert_singer, pets_1, poker_player (45).
+- Run 1 (schema rendered with NORMALISED column names, e.g. "student id"):
+  **42.2% EX (19/45)**, valid SQL 77.8%. pets_1 collapsed to 2/15 — the
+  model emitted unquoted space-containing identifiers.
+- Run 2 (schema rendered with ORIGINAL names, e.g. StuID, as the real DBs
+  define them): **95.6% EX (43/45)**, valid SQL 100%.
+- Lesson, measured not theorised: schema *representation* was worth 53
+  points on identical questions and model. This is C3's representation
+  layer in the grounding research, proven on our own run.
+- Remaining 2 failures: (1) value grounding — Country='French' vs gold
+  'France' (a real model error, and exactly C3's value-grounding problem
+  on external data); (2) column-order swap in the result (semantically
+  right, EX-strict wrong — recorded as borderline).
+- Scope caveat: these are 3 of Spider's easiest dev databases and the
+  first 15 questions of each. 95.6% here is NOT a full-Spider number
+  (full dev = 1,034 questions incl. world_1/car_1/flight_2). It is a
+  harness-proven baseline on a named subset, nothing more.
+
+## Held-out marketing set (holdout_v1, 16 questions, frozen iteration-2 system)
+Written after the parser prompt froze; gold SQL verified against the
+seeded DB before the run. First run: **75.0% (12/16)**, valid SQL 100%.
+All 4 failures were "right tables, wrong logic", and attribution split
+them cleanly:
+- H04, H13 — COMPILER bugs: the no-dimension ratio template silently
+  dropped the numerator/denominator filters the parser had correctly
+  produced. The intent was right; the compiler violated the IR spec.
+- H05 — COMPILER bug: list + fan-out join needs DISTINCT ("which
+  affiliates" returned duplicate names).
+- H12 — IR DESIGN GAP (parser-visible): "joined most recently" needs
+  order-by on a *field* (join_date); Intent v1 order_by can only say
+  measure/dimension, so the parser ordered by name. Fix = additive IR
+  change (order_by.field), i.e. iteration 3, validated on a NEW holdout.
+
+Compiler fixes were spec-correctness fixes, reusing the SAME frozen
+parsed intents (no new LLM calls): golden compiler score stayed 24/24,
+holdout rose to **93.8% (15/16)**. Transparency note: holdout_v1 is now
+burned as a tuning signal for those compiler fixes — iteration 3's
+parser/IR changes must be validated on holdout_v2, not this set.
+
+## Iteration 3 — IR v1.1 + v1.2, holdout_v2 (2026-12-08, later)
+- IR v1.1: order_by gains by="field" + field ref (fixes the H12 class).
+  IR v1.2: measure.fields for multi-column lists ("leads with their
+  status") — exposed by holdout_v2's only failure, K03. Both additive;
+  all 24 gold intents still validate; compiler on gold intents still
+  24/24; golden end-to-end with the iteration-3 parser prompt still
+  100% (24/24) — no regression from the new rules.
+- holdout_v2 (14 fresh questions, written after v1.1 froze): **92.9%
+  (13/14)**, valid SQL 100%. The order-by-field questions (most recent /
+  earliest) both passed — v1.1 works on unseen data. Sole failure K03
+  was the multi-field list, now addressed by v1.2; the parser's use of
+  v1.2 is validated on holdout_v3, not claimed yet.
+- Spider expansion DONE: all 127 dev questions for the 3 databases with
+  the corrected schema rendering: **86.6% EX (110/127)**, valid SQL 100%
+  (poker_player 40/40, concert_singer 37/45, pets_1 33/42). The first-15
+  subset's 95.6% was indeed the easy slice — the full-set number is the
+  honest baseline for these databases.
+- holdout_v3 (validates IR v1.2): 9 of 14 parser replies cached, then the
+  Groq free tier hit its daily cap (persistent 429s after ~480 calls
+  today across all runs). Resume-safe; the remaining 5 calls plus the
+  BIRD run go when the limit resets. No result claimed for v1.2 yet.
+- BIRD SOLVED: the official dev.zip (bird-bench mirror) contains
+  dev_databases.zip — all 11 real BIRD dev databases are now local
+  (4 extracted so far: superhero, toxicology, student_club,
+  thrombosis_prediction = 595 questions). bird_run.py is built (real DDL
+  from the sqlite files + BIRD evidence hints, EX scoring) and ready to
+  run the 60-question subset the moment the API cap resets.
+
+## Where the system stands (all numbers measured this project)
+- Intent->SQL compiler on gold intents: 100% (24/24)
+- End-to-end on the tuned golden set: 100% (24/24) — tuned-set number
+- End-to-end on unseen holdout: 93.8% (15/16) after compiler spec fixes;
+  75.0% as first frozen
+- Direct-LLM baseline on real Spider subset: 95.6% (43/45)
+- Next: IR v1.1 (order_by.field) + holdout_v2; full-Spider run (1,034)
+  for the direct baseline; BIRD databases + execution run.

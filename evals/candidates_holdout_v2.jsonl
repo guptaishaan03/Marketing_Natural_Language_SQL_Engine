@@ -1,0 +1,14 @@
+{"id": "K01", "sql": "SELECT c.brand_name FROM campaigns c ORDER BY c.start_date DESC LIMIT 1"}
+{"id": "K02", "sql": "SELECT a.name FROM affiliates a ORDER BY a.join_date ASC LIMIT 1"}
+{"id": "K03", "sql": "SELECT l.lead_id FROM leads l ORDER BY l.created_at DESC LIMIT 3"}
+{"id": "K04", "sql": "SELECT COUNT(cl.click_id) AS result FROM clicks cl WHERE cl.device_type = 'tablet'"}
+{"id": "K05", "sql": "SELECT a.name, ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN affiliates a ON l.affiliate_id = a.affiliate_id GROUP BY a.name ORDER BY result DESC LIMIT 3"}
+{"id": "K06", "sql": "SELECT ROUND(100.0 * (SELECT COUNT(campaign_id) FROM campaigns WHERE status = 'paused') / (SELECT COUNT(campaign_id) FROM campaigns), 2) AS ratio"}
+{"id": "K07", "sql": "SELECT l.status, ROUND(AVG(l.time_on_page_sec), 1) AS result FROM leads l GROUP BY l.status"}
+{"id": "K08", "sql": "SELECT COUNT(l.lead_id) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id WHERE l.status = 'funded' AND cl.geo_country = 'UK'"}
+{"id": "K09", "sql": "SELECT c.vertical, ROUND(SUM(cm.amount), 2) AS result FROM commissions cm JOIN leads l ON cm.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id GROUP BY c.vertical ORDER BY result ASC LIMIT 1"}
+{"id": "K10", "sql": "SELECT l.status, COUNT(l.lead_id) AS result FROM leads l WHERE l.created_at >= datetime((SELECT MAX(created_at) FROM leads), '-60 days') GROUP BY l.status"}
+{"id": "K11", "sql": "SELECT COUNT(a.affiliate_id) AS result FROM affiliates a WHERE a.vertical_focus = 'clinical'"}
+{"id": "K12", "sql": "SELECT ROUND(AVG(cv.amount), 2) AS result FROM conversions cv WHERE cv.type = 'funded'"}
+{"id": "K13", "sql": "SELECT c.brand_name FROM campaigns c WHERE c.pricing_model = 'CPL' ORDER BY c.brand_name ASC"}
+{"id": "K14", "sql": "SELECT strftime('%Y-%m', l.created_at), COUNT(l.lead_id) AS result FROM leads l GROUP BY strftime('%Y-%m', l.created_at) ORDER BY result DESC LIMIT 1"}

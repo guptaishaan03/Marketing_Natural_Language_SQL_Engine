@@ -1,0 +1,16 @@
+{"id": "H01", "sql": "SELECT c.vertical, ROUND(AVG(cm.amount), 2) AS result FROM commissions cm JOIN leads l ON cm.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id WHERE l.status = 'funded' GROUP BY c.vertical ORDER BY result DESC LIMIT 1"}
+{"id": "H02", "sql": "SELECT COUNT(l.lead_id) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id WHERE cl.device_type = 'mobile' AND l.created_at >= datetime((SELECT MAX(created_at) FROM leads), '-90 days')"}
+{"id": "H03", "sql": "SELECT c.brand_name, COUNT(cl.click_id) AS result FROM clicks cl JOIN campaigns c ON cl.campaign_id = c.campaign_id GROUP BY c.brand_name ORDER BY result DESC LIMIT 3"}
+{"id": "H04", "sql": "SELECT ROUND(100.0 * (SELECT COUNT(lead_id) FROM leads WHERE status = 'funded') / (SELECT COUNT(lead_id) FROM leads), 2) AS lead_to_funded_pct"}
+{"id": "H05", "sql": "SELECT DISTINCT a.name FROM affiliates a JOIN leads l ON l.affiliate_id = a.affiliate_id WHERE a.status = 'paused' AND l.status = 'funded'"}
+{"id": "H06", "sql": "SELECT strftime('%Y-%m', cm.paid_at), ROUND(SUM(cm.amount), 2) AS result FROM commissions cm GROUP BY strftime('%Y-%m', cm.paid_at)"}
+{"id": "H07", "sql": "SELECT COUNT(cv.conversion_id) AS result FROM conversions cv WHERE cv.type = 'purchased'"}
+{"id": "H08", "sql": "SELECT cl.traffic_source, ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN clicks cl ON l.click_id = cl.click_id GROUP BY cl.traffic_source ORDER BY result DESC LIMIT 1"}
+{"id": "H09", "sql": "SELECT ROUND(AVG(l.fraud_score), 2) AS result FROM leads l WHERE l.status = 'rejected'"}
+{"id": "H10", "sql": "SELECT COUNT(c.campaign_id) AS result FROM campaigns c WHERE c.pricing_model = 'RevShare' AND c.status = 'active'"}
+{"id": "H11", "sql": "SELECT cl.geo_country, COUNT(l.lead_id) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id WHERE l.status = 'funded' GROUP BY cl.geo_country"}
+{"id": "H12", "sql": "SELECT a.name FROM affiliates a ORDER BY a.name DESC LIMIT 1"}
+{"id": "H13", "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT l.lead_id) / COUNT(DISTINCT cl.click_id), 2) AS click_to_lead_pct FROM clicks cl LEFT JOIN leads l ON l.click_id = cl.click_id WHERE cl.traffic_source = 'paid_media' AND cl.traffic_source = 'paid_media'"}
+{"id": "H14", "sql": "SELECT c.brand_name FROM campaigns c WHERE c.start_date >= '2025-01-01' ORDER BY c.brand_name ASC"}
+{"id": "H15", "sql": "SELECT ROUND(COALESCE(SUM(r.amount), 0) - COALESCE(SUM(cm.amount), 0), 2) AS margin FROM leads l JOIN campaigns c ON l.campaign_id = c.campaign_id LEFT JOIN revenue r ON r.lead_id = l.lead_id LEFT JOIN commissions cm ON cm.lead_id = l.lead_id WHERE c.vertical = 'fintech' ORDER BY margin DESC"}
+{"id": "H16", "sql": "SELECT cl.device_type, ROUND(AVG(l.time_on_page_sec), 1) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id WHERE l.status = 'approved' GROUP BY cl.device_type ORDER BY result ASC LIMIT 1"}
