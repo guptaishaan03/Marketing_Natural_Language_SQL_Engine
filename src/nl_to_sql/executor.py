@@ -35,18 +35,67 @@ ALLOWED_TABLES = {
 }
 
 
+def _strip_string_literals(sql: str) -> str:
+    """Replace '...' literal contents with '' (handling '' escapes).
+
+    Security scans must run on the stripped text: a keyword inside a string
+    literal (WHERE brand_name = 'Grant Co') is data, not syntax — scanning the
+    raw text both false-positives on it and invites obfuscation games.
+    """
+    out, i, n = [], 0, len(sql)
+    while i < n:
+        if sql[i] == "'":
+            out.append("''")
+            i += 1
+            while i < n:
+                if sql[i] == "'":
+                    if i + 1 < n and sql[i + 1] == "'":
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+        else:
+            out.append(sql[i])
+            i += 1
+    return "".join(out)
+
+
+def _has_top_level_limit(sql: str) -> bool:
+    """True iff a LIMIT appears at paren depth 0 (a subquery's LIMIT doesn't count)."""
+    depth = 0
+    upper = _strip_string_literals(sql).upper()
+    i = 0
+    while i < len(upper):
+        ch = upper[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif depth == 0 and upper.startswith("LIMIT", i) and (
+                i == 0 or not (upper[i - 1].isalnum() or upper[i - 1] == "_")):
+            return True
+        i += 1
+    return False
+
 def validate_read_only(sql: str) -> tuple[bool, str]:
     """
-    Validate that SQL is read-only (SELECT only).
+    Validate that SQL is read-only (SELECT only, or a CTE ending in SELECT).
     Returns (is_valid, error_message).
     """
     sql_stripped = sql.strip()
-    if not sql_stripped.upper().startswith("SELECT"):
+    upper = sql_stripped.upper()
+    if upper.startswith("WITH"):
+        # CTE form: WITH <defs> SELECT ... — the main query must be a SELECT.
+        if not re.search(r"\)\s*SELECT\b", upper):
+            return False, "CTE queries must end in a SELECT"
+    elif not upper.startswith("SELECT"):
         return False, "Only SELECT queries are allowed"
-    if BLOCKED_RE.search(sql):
+    scan = _strip_string_literals(sql)
+    if BLOCKED_RE.search(scan):
         return False, "Query contains forbidden keywords (INSERT, UPDATE, DELETE, DROP, etc.)"
-    # Check for multiple statements
-    if ";" in sql_stripped.rstrip(";").rstrip():
+    # Check for multiple statements (semicolons inside literals are data)
+    if ";" in _strip_string_literals(sql_stripped).rstrip(";").rstrip():
         return False, "Multiple statements not allowed"
     return True, ""
 
@@ -61,11 +110,17 @@ def _extract_table_refs(sql: str) -> set[str]:
     return tables
 
 
+def _cte_names(sql: str) -> set[str]:
+    """Names defined by WITH name AS (...) — these are not real tables."""
+    return {m.group(1).lower() for m in re.finditer(
+        r"(?:\bWITH\b|,)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+AS\s*\(", sql, re.IGNORECASE)}
+
+
 def validate_tables(sql: str) -> tuple[bool, str]:
     """Check that SQL only references allowed tables (including in subqueries)."""
     tables = _extract_table_refs(sql)
     # CTE names (WITH x AS) are not real tables; we only validate actual table refs
-    invalid = tables - ALLOWED_TABLES
+    invalid = tables - ALLOWED_TABLES - _cte_names(sql)
     if invalid:
         return False, f"Disallowed tables: {invalid}"
     return True, ""
@@ -77,8 +132,7 @@ def add_limit_if_missing(sql: str, limit: int = MAX_ROWS) -> str:
     Skips for aggregate-only queries (COUNT/SUM/AVG returning single row) — LIMIT harmless but redundant.
     """
     sql_stripped = sql.strip().rstrip(";")
-    sql_upper = sql_stripped.upper()
-    if "LIMIT" in sql_upper:
+    if _has_top_level_limit(sql_stripped):
         return sql_stripped
     return f"{sql_stripped} LIMIT {limit}"
 

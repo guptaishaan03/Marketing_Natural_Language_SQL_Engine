@@ -40,17 +40,19 @@ def _extract_sql(text: str) -> str | None:
     if match:
         sql = match.group(1).strip()
     elif "SELECT" in text.upper():
-        start = text.upper().index("SELECT")
-        sql = text[start:].strip()
+        upper = text.upper()
+        # Start at WITH when a CTE precedes the SELECT, else at the SELECT.
+        starts = [i for i in (upper.find("WITH"), upper.index("SELECT")) if i >= 0]
+        sql = text[min(starts):].strip()
     else:
-        sql = text if text.upper().startswith("SELECT") else None
-    # Must be valid SELECT
-    if sql and sql.upper().strip().startswith("SELECT"):
+        sql = text if text.upper().startswith(("SELECT", "WITH")) else None
+    # Must be a SELECT or a CTE ending in SELECT (executor enforces the rest)
+    if sql and sql.upper().strip().startswith(("SELECT", "WITH")):
         return sql
     return None
 
 
-def _call_lm_studio(question: str) -> str | None:
+def _call_lm_studio(question: str, reference_date: str | None = None) -> str | None:
     """Call LM Studio API, return extracted SQL or None on failure."""
     try:
         from openai import OpenAI
@@ -59,7 +61,7 @@ def _call_lm_studio(question: str) -> str | None:
             base_url=LM_STUDIO_BASE_URL,
             api_key=LM_STUDIO_API_KEY,
         )
-        prompt = build_prompt(question)
+        prompt = build_prompt(question, reference_date=reference_date)
         response = client.chat.completions.create(
             model=LM_STUDIO_MODEL,
             messages=[{"role": "user", "content": prompt}],
@@ -80,7 +82,7 @@ def _demo_fallback(question: str) -> str | None:
     return DEMO_QUESTIONS.get(q)
 
 
-def generate_sql(question: str) -> tuple[str | None, str | None]:
+def generate_sql(question: str, reference_date: str | None = None) -> tuple[str | None, str | None]:
     """
     Generate SQL from natural language question.
     Returns (sql, error). If error is set, sql is None and error explains why.
@@ -90,7 +92,7 @@ def generate_sql(question: str) -> tuple[str | None, str | None]:
         try:
             from openai import OpenAI
             client = OpenAI(base_url=LM_STUDIO_BASE_URL, api_key=LM_STUDIO_API_KEY)
-            prompt = build_prompt(question)
+            prompt = build_prompt(question, reference_date=reference_date)
             response = client.chat.completions.create(
                 model=LM_STUDIO_MODEL,
                 messages=[{"role": "user", "content": prompt}],

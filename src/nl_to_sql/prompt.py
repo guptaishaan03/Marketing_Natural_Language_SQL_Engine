@@ -241,8 +241,16 @@ ORDER BY ytd_revenue DESC""",
 ]
 
 
-def build_prompt(question: str, include_examples: bool = True) -> str:
-    """Build the full prompt for the LLM."""
+def build_prompt(question: str, include_examples: bool = True,
+                 reference_date: str | None = None) -> str:
+    """Build the full prompt for the LLM.
+
+    reference_date anchors relative dates ("last week") to the DATA, not the
+    wall clock: the seeded dataset's clock is its own MAX timestamp, and as
+    real time passes, 'now' drifts away from the data until every relative
+    question silently returns empty. When provided, it is stated explicitly
+    and overrides the 'now' guidance below.
+    """
     parts = [
         "You are a SQL expert for a performance marketing company (Affiliati).",
         "Generate READ-ONLY SQL (SELECT only) for SQLite.",
@@ -257,6 +265,9 @@ def build_prompt(question: str, include_examples: bool = True) -> str:
         "Date handling:",
         DATE_HANDLING.strip(),
     ]
+    if reference_date:
+        parts.append(f"IMPORTANT: for this dataset, 'today' is {reference_date}. "
+                     "Interpret every relative date against that date, not the real current date.")
     if include_examples:
         parts.append("")
         parts.append("Examples:")
