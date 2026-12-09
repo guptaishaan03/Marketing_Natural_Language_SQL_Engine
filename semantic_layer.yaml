@@ -1,0 +1,214 @@
+# Semantic Layer v1 — Performance Marketing NL-to-SQL
+# Component C1. The contract every approach (compiler, graph, agent, LLM) reads.
+# Sources, labelled per the project's source-inference rule:
+#   [schema]  = config/schema_sqlite.sql
+#   [prompt]  = BUSINESS_DEFINITIONS / SCHEMA_DDL in src/nl_to_sql/prompt.py
+#   [seed]    = scripts/seed_data.py constants and generation logic
+#   [measured]= measured 2026-12-08 on the pinned seeded DB
+#               (sha256 3a2d992eb64a19f4b05ae59918a0de1568bd459e8fa5d634e1a7ec1f5ac5494c)
+# Anything not traceable to one of these is marked OPEN, never guessed.
+
+version: 1
+database:
+  engine: sqlite
+  file: data/affiliati.db
+  seeded_counts_measured: {affiliates: 30, campaigns: 25, clicks: 12000,
+    leads: 2000, conversions: 818, commissions: 818, revenue: 409}
+  date_storage: TEXT (ISO-like) in SQLite — use date()/datetime()/strftime() [prompt]
+  reference_date_rule: >
+    Relative dates ("last week", "this month") resolve against the data's
+    reference date = MAX(leads.created_at), never wall-clock now.
+    (Hardening already landed; see prompt reference-date fix.)
+
+tables:
+
+  affiliates:
+    display_column: name
+    meaning: A traffic partner who sends clicks/leads to campaigns. [schema]
+    grain: one row per affiliate
+    columns:
+      affiliate_id: {type: INTEGER PK, meaning: affiliate identifier}
+      name: {type: TEXT, meaning: affiliate display name, values_measured: "Affiliate_1..10, Partner_11..30 [seed]"}
+      vertical_focus: {type: TEXT, meaning: the one vertical this affiliate mainly works in,
+        values: [clinical, ecommerce, fintech, insurance, legal]}
+      status: {type: TEXT, values: [active, paused], default: active,
+        meaning: paused = not currently sending traffic}
+      join_date: {type: DATE, meaning: date the affiliate joined}
+    synonyms: [partner, publisher, traffic partner]
+    traps:
+      - "Affiliate status and campaign status share the words active/paused but are different columns on different tables."
+      - "'Partner' in a question can mean an affiliate (names Partner_11..30 prove it is the same table, not a separate entity)."
+
+  campaigns:
+    display_column: brand_name
+    meaning: A brand's offer that affiliates promote. [schema]
+    grain: one row per campaign
+    columns:
+      campaign_id: {type: INTEGER PK}
+      brand_name: {type: TEXT, meaning: "the advertised brand (e.g. SwiftFinance_3) [seed]"}
+      vertical: {type: TEXT, values: [clinical, ecommerce, fintech, insurance, legal]}
+      pricing_model: {type: TEXT, values: [CPA, CPL, RevShare],
+        meaning: "how the affiliate is paid: CPA = per funded acquisition, CPL = per lead, RevShare = share of revenue [seed values; expansion is general business meaning, marked OPEN to confirm]"}
+      status: {type: TEXT, values: [active, paused], default: active,
+        meaning: "paused campaigns have an end_date; active campaigns have end_date NULL [seed]"}
+      start_date: {type: DATE}
+      end_date: {type: DATE, nullable: true}
+    synonyms: [offer, brand, program]
+    traps:
+      - "'Campaign' and 'brand' are the same row here — brand_name is a column, not a table."
+
+  clicks:
+    meaning: One user click on an affiliate's link for a campaign. The top of the funnel. [schema]
+    grain: one row per click
+    columns:
+      click_id: {type: INTEGER PK}
+      campaign_id: {type: "FK -> campaigns"}
+      affiliate_id: {type: "FK -> affiliates"}
+      traffic_source: {type: TEXT, values: [affiliate, owned, paid_media]}
+      event_ts: {type: TEXT datetime, meaning: "when the user clicked — THE time column for click questions [prompt]"}
+      geo_country: {type: TEXT, values: [AU, CA, DE, UK, US], meaning: country code, not full country name}
+      device_type: {type: TEXT, values: [desktop, mobile, tablet]}
+    synonyms: [visits, sessions (loose — a click is not a session), traffic (as a count)]
+    traps:
+      - "Value grounding: a user saying 'America' / 'the UK' must map to geo_country codes US / UK."
+      - "Click time is event_ts, lead time is leads.created_at. Mixing them changes every time-window answer."
+
+  leads:
+    meaning: A user who submitted a form after a click. The central fact table. [schema]
+    grain: one row per lead; at most one lead per click [prompt]
+    columns:
+      lead_id: {type: INTEGER PK}
+      click_id: {type: "FK -> clicks", meaning: the click that produced this lead}
+      campaign_id: {type: "FK -> campaigns", invariant: "must equal the click's campaign_id [prompt; measured: 0 mismatches]"}
+      affiliate_id: {type: "FK -> affiliates", invariant: "must equal the click's affiliate_id [prompt; measured: 0 mismatches]"}
+      status: {type: TEXT, values: [submitted, approved, rejected, funded],
+        meaning: "funnel stage. Lifecycle: submitted -> approved -> funded; rejected is a dead end. funded = the lead became a paying/financed customer — the money event. [prompt]"}
+      created_at: {type: TEXT datetime, meaning: "when the form was submitted — THE time column for lead questions [prompt]"}
+      time_on_page_sec: {type: INTEGER, meaning: seconds the user spent on the page before submitting}
+      fraud_score: {type: REAL, range_measured: [0.04, 99.84],
+        meaning: "0-100 risk score, higher = more suspicious [prompt]. 'Fraudulent' is conventionally fraud_score > 70 [prompt fraud-rate definition]"}
+    synonyms: [signups, submissions, enquiries (loose), prospects]
+    traps:
+      - "'Lead' count and 'funded lead' count differ by status filter — the single most common wrong answer in this schema."
+      - "Only 2,000 of 12,000 clicks became leads [measured] — click-to-lead is a real filter, not a formality."
+
+  conversions:
+    meaning: A recorded conversion event attached to a funded lead. [schema]
+    grain: "one row per funded lead [measured: 818 rows = 818 funded leads]"
+    columns:
+      conversion_id: {type: INTEGER PK}
+      lead_id: {type: "FK -> leads", invariant: "lead must have status='funded' [prompt; measured: 0 violations]"}
+      type: {type: TEXT, values_measured: [approved, funded, purchased],
+        note: "seed constant also lists 'enrolled' but the generation code never emits it — do not promise it as a filter value. OPEN: is 'enrolled' a real business type?"}
+      amount: {type: REAL}
+      created_at: {type: TEXT datetime}
+    synonyms: [sales, acquisitions (when type/funded context), completions]
+    traps:
+      - "TRAP (named): 'conversion rate' in this project's own definitions = leads / clicks [prompt], NOT funded / leads and NOT conversions / clicks. Three different ratios answer to the same English phrase — C2 must disambiguate or ask."
+      - "COUNT(conversions) equals the funded-lead count in this data, so a query can be 'right' for the wrong reason. Execution accuracy alone cannot catch that; the IR must record which entity was counted."
+
+  commissions:
+    meaning: Money owed/paid to the affiliate for a funded lead. [schema]
+    grain: "one row per funded lead [measured: 818]"
+    columns:
+      commission_id: {type: INTEGER PK}
+      lead_id: {type: "FK -> leads", invariant: "lead must be funded [measured: 0 violations]"}
+      affiliate_id: {type: "FK -> affiliates"}
+      amount: {type: REAL NOT NULL, meaning: commission amount in currency}
+      status: {type: TEXT, values_measured: [paid], default: paid,
+        note: "schema default is 'paid' and seed only writes 'paid' — there is no unpaid/pending state in this data. OPEN: does the real business have one?"}
+      paid_at: {type: TEXT datetime}
+    synonyms: [payout, affiliate cost, partner payment]
+    traps:
+      - "'Cost' in a question usually means SUM(commissions.amount), not conversions.amount. Different tables, different money."
+
+  revenue:
+    meaning: Money the business received for a funded lead. [schema]
+    grain: "one row per lead, but ONLY for about half of funded leads [measured: 409 rows vs 818 funded leads]"
+    columns:
+      revenue_id: {type: INTEGER PK}
+      lead_id: {type: "FK -> leads"}
+      amount: {type: REAL NOT NULL}
+      period_start: {type: DATE}
+      period_end: {type: DATE}
+      created_at: {type: TEXT datetime}
+    synonyms: [income, sales revenue, gross revenue]
+    traps:
+      - "TRAP (named): 'revenue' is a table, a column (amount), and a business metric. SUM(revenue.amount) silently misses funded leads with no revenue row — totals are 'recorded revenue', not 'expected revenue'."
+      - "Revenue has its own period (period_start/period_end) AND a created_at — 'revenue last month' is ambiguous between them. C2 must pick by rule or ask. OPEN: which one does the business mean?"
+
+views:
+  v_funnel_by_campaign:
+    meaning: Precomputed funnel per campaign — clicks, leads, funded, click_to_lead_pct, lead_to_funded_pct. [schema]
+    use_when: funnel questions per campaign; prefer this over re-deriving.
+  v_affiliate_performance:
+    meaning: Precomputed per-affiliate totals — total_leads, funded_leads, total_commission, total_revenue, cpa, margin. [schema]
+    use_when: affiliate ranking / CPA / margin questions.
+    trap: "Its cpa and margin are definitions, not raw data — if a question's definition differs from the view's, compute from base tables instead."
+
+joins:
+  # The join graph (C3/C4 read this; also the seed of the graph approach)
+  edges:
+    - {from: clicks.campaign_id, to: campaigns.campaign_id}
+    - {from: clicks.affiliate_id, to: affiliates.affiliate_id}
+    - {from: leads.click_id, to: clicks.click_id}
+    - {from: leads.campaign_id, to: campaigns.campaign_id}
+    - {from: leads.affiliate_id, to: affiliates.affiliate_id}
+    - {from: conversions.lead_id, to: leads.lead_id}
+    - {from: commissions.lead_id, to: leads.lead_id}
+    - {from: commissions.affiliate_id, to: affiliates.affiliate_id}
+    - {from: revenue.lead_id, to: leads.lead_id}
+  hub: leads — almost every money/funnel question passes through leads.
+
+metrics:
+  cpa:
+    formula: "SUM(commissions.amount) / COUNT(funded leads)"
+    meaning: "cost per acquisition [prompt + view]"
+    trap: "denominator is funded leads, not all leads and not conversions rows (they coincide here — see conversions trap)"
+  click_to_lead_pct:
+    formula: "100 * leads / clicks"
+    also_called: "conversion rate [prompt] — see trap in conversions"
+  lead_to_funded_pct:
+    formula: "100 * funded leads / all leads"
+    also_called: [funded rate]
+    trap: "not approval-to-funded — approval is a different stage"
+  margin:
+    formula: "SUM(revenue.amount) - SUM(commissions.amount)"
+    per: [affiliate, vertical, campaign]
+    source: "[prompt + view]"
+  total_revenue:
+    formula: "SUM(revenue.amount)"
+    caveat: "recorded-revenue only (see revenue trap)"
+  total_commission:
+    formula: "SUM(commissions.amount)"
+    also_called: [cost, payout]
+  fraud_rate:
+    formula: "COUNT(leads with fraud_score > 70) / COUNT(leads)"
+    alternative: "AVG(fraud_score) is a different quantity (mean risk, not a rate) [prompt lists both — C2 must not conflate]"
+  ltv:
+    formula: "SUM(revenue.amount) per lead over time [prompt]"
+    status: "OPEN — no customer entity exists in this schema, so per-lead is the only computable reading"
+
+business_terms:
+  vertical:
+    meaning: "the industry of the campaign/affiliate (fintech, insurance, clinical, legal, ecommerce)"
+    lives_in: [campaigns.vertical, affiliates.vertical_focus]
+    trap: "same concept, two different column names — linking must map both"
+  funnel:
+    meaning: "click -> lead -> funded, with submitted/approved/rejected as lead stages"
+    lives_in: [clicks, leads.status]
+  funded:
+    meaning: "lead status where money events (conversion, commission, revenue) become possible; the gateway invariant of this schema"
+  pricing_model:
+    meaning: "CPA / CPL / RevShare — how affiliates are paid [campaigns.pricing_model]"
+
+invariants_verified_measured:
+  - conversions, commissions, revenue rows exist only for funded leads (0 violations)
+  - leads.campaign_id / affiliate_id always match their click's (0 mismatches)
+  - no lead has more than one revenue row (0 duplicates)
+  - seeded DB is byte-reproducible (sha256 above)
+
+open_questions_for_ishaan:
+  - "Revenue 'last month': period_start or created_at?"
+  - "Is 'enrolled' a real conversion type, and does commission have an unpaid state in the real business?"
+  - "Pricing model expansions (CPA per acquisition, CPL per lead, RevShare = revenue share) — confirm before C4 bakes them into the compiler."
