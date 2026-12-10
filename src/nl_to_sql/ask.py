@@ -1,0 +1,96 @@
+"""Ask the engine a question — the layered pipeline as a usable tool.
+
+    python -m nl_to_sql.ask "How many funded leads per affiliate?"
+    python -m nl_to_sql.ask --demo 3          # offline: golden intent #3
+    python -m nl_to_sql.ask --intent my.json  # offline: your own intent
+
+Live mode needs the Groq connector (the intent parser). Offline modes
+run the deterministic half — value_check -> compiler -> execution —
+with no LLM, which is also how the tests exercise this module.
+
+Behaviour by intent status:
+  answerable   -> SQL + result rows
+  ambiguous    -> the readings, as a clarification request (never a guess)
+  unanswerable -> the refusal reason
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DB = ROOT / "data/affiliati.db"
+
+from nl_to_sql.compiler import compile_intent  # noqa: E402
+from nl_to_sql.value_check import check_intent  # noqa: E402
+
+
+def run_intent(intent: dict, db: Path = DB) -> dict:
+    """Deterministic half of the pipeline. Returns a result dict."""
+    intent, repairs, flags = check_intent(intent)
+    out = {"status": intent["status"], "repairs": repairs, "flags": flags}
+    if intent["status"] == "ambiguous":
+        out["readings"] = intent.get("ambiguities") or intent.get("ambiguity")
+        return out
+    if intent["status"] == "unanswerable":
+        out["reason"] = intent.get("unanswerable_reason")
+        return out
+    sql = compile_intent(intent)
+    out["sql"] = sql
+    con = sqlite3.connect(db)
+    out["rows"] = con.execute(sql).fetchall()
+    return out
+
+
+def _print(res: dict) -> None:
+    for r in res["repairs"]:
+        print(f"  value snapped: {r['field']} {r['from']!r} -> {r['to']!r}")
+    for f in res["flags"]:
+        print(f"  UNGROUNDED value {f['value']!r} for {f['field']} "
+              f"(domain: {f['domain']}) — proceeding, but flagged")
+    if res["status"] == "ambiguous":
+        print("Needs clarification — readings:")
+        print(json.dumps(res.get("readings"), indent=1))
+        return
+    if res["status"] == "unanswerable":
+        print(f"Cannot answer from this data: {res.get('reason')}")
+        return
+    print(f"SQL: {res['sql']}")
+    for row in res["rows"][:10]:
+        print(" ", row)
+    if len(res["rows"]) > 10:
+        print(f"  ... {len(res['rows']) - 10} more rows")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("question", nargs="?")
+    ap.add_argument("--demo", type=int, help="golden intent index (offline)")
+    ap.add_argument("--intent", help="path to an intent JSON file (offline)")
+    args = ap.parse_args()
+    if args.demo is not None:
+        rows = [json.loads(l) for l in
+                (ROOT / "evals/intents_golden_v1.jsonl").read_text().splitlines()
+                if l.strip()]
+        intent = rows[args.demo]
+        print(f"Q: {intent.get('question', '(gold intent)')}")
+        _print(run_intent(intent))
+        return 0
+    if args.intent:
+        _print(run_intent(json.loads(Path(args.intent).read_text())))
+        return 0
+    if not args.question:
+        ap.error("give a question, --demo N, or --intent file")
+    sys.path.insert(0, str(ROOT / "evals"))
+    from run_intent_parser import call_groq, extract_json, normalise
+    intent = normalise(extract_json(call_groq(args.question)))
+    print(f"Intent: {json.dumps(intent)[:300]}")
+    _print(run_intent(intent))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
