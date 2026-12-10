@@ -178,6 +178,28 @@ def compile_intent(intent: dict) -> str:  # noqa: C901 - templates are explicit 
     view_spec = VIEW_MAP.get(intent.get("preferred_source") or "")
     if (view_spec and dims and m.get("metric_ref") in view_spec[2]
             and dims[0]["field"].split(".")[0] == view_spec[0]):
+        # GUARD (bug found 2026-12-09): the shortcut is only safe when
+        # the intent asks for EXACTLY what the view precomputes. The
+        # first version silently DROPPED filters the view cannot express
+        # (e.g. vertical='fintech') and ignored an ascending order —
+        # a silent wrong answer. A filter is allowed only when the view
+        # metric's own definition implies it (funded-derived metrics
+        # imply leads.status='funded'). Anything else falls through to
+        # the standard path, which compiles the same intent correctly
+        # from base tables — the view is an optimisation, never a
+        # semantic override.
+        FUNDED_DERIVED = {"funded_leads", "total_commission",
+                          "total_revenue", "cpa", "margin"}
+        implied = ([{"field": "leads.status", "op": "=", "value": "funded"}]
+                   if m.get("metric_ref") in FUNDED_DERIVED else [])
+        filters_ok = all(f in implied for f in intent.get("filters", []))
+        order_ok = all(o.get("by") == "measure"
+                       and o.get("direction") == "desc"
+                       for o in intent.get("order_by", []))
+        if not (filters_ok and order_ok and not intent.get("time")
+                and not intent.get("having")):
+            view_spec = None
+    if view_spec:
         view = intent["preferred_source"]
         dim_name = view_spec[1]
         measure_col = m.get("metric_ref")

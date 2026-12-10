@@ -51,20 +51,27 @@ def check_intent(intent: dict) -> tuple[dict, list, list]:
     def visit(filters, where):
         for f in filters or []:
             ref = f.get("field", "")
-            if ref not in doms or not isinstance(f.get("value"), str):
+            if ref not in doms:
                 continue
             domain = doms[ref]
-            v = f["value"]
-            if v in domain:
+            values = f["value"] if isinstance(f.get("value"), list) else [f.get("value")]
+            if not all(isinstance(v, str) for v in values):
                 continue
-            snap = next((d for d in domain if _norm(d) == _norm(v)), None)
-            if snap is not None:
-                repairs.append({"where": where, "field": ref,
-                                "from": v, "to": snap})
-                f["value"] = snap
-            else:
-                flags.append({"where": where, "field": ref, "value": v,
-                              "domain": domain})
+            snapped = []
+            for v in values:
+                if v in domain:
+                    snapped.append(v)
+                    continue
+                snap = next((d for d in domain if _norm(d) == _norm(v)), None)
+                if snap is not None:
+                    repairs.append({"where": where, "field": ref,
+                                    "from": v, "to": snap})
+                    snapped.append(snap)
+                else:
+                    flags.append({"where": where, "field": ref, "value": v,
+                                  "domain": domain})
+                    snapped.append(v)
+            f["value"] = snapped if isinstance(f.get("value"), list) else snapped[0]
 
     visit(out.get("filters"), "filters")
     m = out.get("measure") or {}
