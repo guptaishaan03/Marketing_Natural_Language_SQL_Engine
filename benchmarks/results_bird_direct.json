@@ -1,0 +1,542 @@
+[
+ {
+  "db": "toxicology",
+  "qid": 195,
+  "q": "What is the most common bond type?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT bond_type\nFROM bond\nGROUP BY bond_type\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "toxicology",
+  "qid": 196,
+  "q": "In the non-carcinogenic molecules, how many contain chlorine atoms?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT a.molecule_id)\nFROM molecule m\nJOIN atom a ON m.molecule_id = a.molecule_id\nWHERE m.label = '-'\n  AND a.element = 'cl'"
+ },
+ {
+  "db": "toxicology",
+  "qid": 197,
+  "q": "Calculate the average number of oxygen atoms in single-bonded molecules.",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT AVG(o_cnt) AS avg_oxygen_atoms\nFROM (\n    SELECT m.molecule_id,\n           COUNT(CASE WHEN a.element = 'o' THEN 1 END) AS o_cnt\n    FROM (SELECT DISTINCT molecule_id FROM bond WHERE bond_type = '-') AS m\n    LEFT JOIN atom a ON a.molecule_id = m.molecule_id\n    GROUP BY m.molecule_id\n) AS sub"
+ },
+ {
+  "db": "toxicology",
+  "qid": 198,
+  "q": "On average how many carcinogenic molecules are single bonded?",
+  "difficulty": "challenging",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT AVG(single_bond_count) AS avg_single_bonds\nFROM (\n    SELECT m.molecule_id,\n           COUNT(DISTINCT b.bond_id) AS single_bond_count\n    FROM molecule m\n    JOIN atom a ON a.molecule_id = m.molecule_id\n    JOIN connected c ON c.atom_id = a.atom_id OR c.atom_id2 = a.atom_id\n    JOIN bond b ON b.bond_id = c.bond_id\n    WHERE m.label = '+' AND b.bond_type = '-'\n    GROUP BY m.molecule_id\n) AS sub"
+ },
+ {
+  "db": "toxicology",
+  "qid": 199,
+  "q": "In the molecule containing sodium atoms, how many are non-carcinogenic?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM atom AS a\nJOIN molecule AS m ON a.molecule_id = m.molecule_id\nWHERE a.element = 'na' \n  AND m.label = '-'"
+ },
+ {
+  "db": "toxicology",
+  "qid": 200,
+  "q": "Find the triple-bonded molecules which are carcinogenic.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT m.molecule_id\nFROM molecule m\nWHERE m.label = '+'\n  AND EXISTS (\n    SELECT 1\n    FROM bond b\n    WHERE b.molecule_id = m.molecule_id\n      AND b.bond_type = '#'\n  )"
+ },
+ {
+  "db": "toxicology",
+  "qid": 201,
+  "q": "What is the percentage of carbon in double-bond molecules?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT (SUM(a.element = 'c') * 100.0 / COUNT(a.atom_id)) AS carbon_percentage\nFROM atom a\nWHERE a.molecule_id IN (\n    SELECT molecule_id\n    FROM bond\n    WHERE bond_type = '='\n)"
+ },
+ {
+  "db": "toxicology",
+  "qid": 202,
+  "q": "How many triple type bonds are there?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) FROM bond WHERE bond_type = '#'"
+ },
+ {
+  "db": "toxicology",
+  "qid": 203,
+  "q": "In how many atoms is there no bromine?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS atoms_without_bromine\nFROM atom\nWHERE element IS NULL OR element <> 'br'"
+ },
+ {
+  "db": "toxicology",
+  "qid": 204,
+  "q": "Of the first 100 molecules in number order, how many are carcinogenic?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM molecule \nWHERE molecule_id BETWEEN 'TR000' AND 'TR099' \n  AND label = '+'"
+ },
+ {
+  "db": "toxicology",
+  "qid": 205,
+  "q": "Identify by their ID the molecules in which there is carbon.",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT molecule_id\nFROM atom\nWHERE element = 'c'"
+ },
+ {
+  "db": "toxicology",
+  "qid": 206,
+  "q": "What elements are in the TR004_8_9 bond atoms?",
+  "difficulty": "challenging",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT element\nFROM atom\nWHERE atom_id IN (\n    SELECT atom_id FROM connected WHERE bond_id = 'TR004_8_9'\n    UNION\n    SELECT atom_id2 FROM connected WHERE bond_id = 'TR004_8_9'\n)"
+ },
+ {
+  "db": "toxicology",
+  "qid": 207,
+  "q": "What elements are in a double type bond?",
+  "difficulty": "challenging",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT element\nFROM atom\nWHERE atom_id IN (\n    SELECT atom_id FROM connected c JOIN bond b ON c.bond_id = b.bond_id WHERE b.bond_type = '='\n    UNION\n    SELECT atom_id2 FROM connected c JOIN bond b ON c.bond_id = b.bond_id WHERE b.bond_type = '='\n)"
+ },
+ {
+  "db": "toxicology",
+  "qid": 208,
+  "q": "Which type of label is the most numerous in atoms with hydrogen?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT m.label\nFROM atom a\nJOIN molecule m ON a.molecule_id = m.molecule_id\nWHERE a.element = 'h'\nGROUP BY m.label\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "toxicology",
+  "qid": 209,
+  "q": "Chlorine is in what type of bond?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT b.bond_type\nFROM bond b\nJOIN connected c ON b.bond_id = c.bond_id\nJOIN atom a1 ON a1.atom_id = c.atom_id\nJOIN atom a2 ON a2.atom_id = c.atom_id2\nWHERE a1.element = 'cl' OR a2.element = 'cl'"
+ },
+ {
+  "db": "superhero",
+  "qid": 717,
+  "q": "Please list all the superpowers of 3-D Man.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT sp.power_name\nFROM superhero s\nJOIN hero_power hp ON s.id = hp.hero_id\nJOIN superpower sp ON hp.power_id = sp.id\nWHERE s.superhero_name = '3-D Man'"
+ },
+ {
+  "db": "superhero",
+  "qid": 718,
+  "q": "How many superheroes have the super power of \"Super Strength\"?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT hp.hero_id) AS superhero_count\nFROM hero_power hp\nJOIN superpower sp ON hp.power_id = sp.id\nWHERE sp.power_name = 'Super Strength'"
+ },
+ {
+  "db": "superhero",
+  "qid": 719,
+  "q": "Among the superheroes with the super power of \"Super Strength\", how many of them have a height of over 200cm?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT s.id)\nFROM superhero s\nJOIN hero_power hp ON s.id = hp.hero_id\nJOIN superpower sp ON hp.power_id = sp.id\nWHERE sp.power_name = 'Super Strength'\n  AND s.height_cm > 200"
+ },
+ {
+  "db": "superhero",
+  "qid": 720,
+  "q": "Please list the full names of all the superheroes with over 15 super powers.",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.full_name\nFROM superhero s\nJOIN hero_power hp ON s.id = hp.hero_id\nGROUP BY s.id, s.full_name\nHAVING COUNT(DISTINCT hp.power_id) > 15"
+ },
+ {
+  "db": "superhero",
+  "qid": 721,
+  "q": "How many superheroes have blue eyes?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS blue_eyed_heroes\nFROM superhero s\nJOIN colour c ON s.eye_colour_id = c.id\nWHERE c.colour = 'Blue'"
+ },
+ {
+  "db": "superhero",
+  "qid": 722,
+  "q": "What is the colour of Apocalypse's skin?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT c.colour\nFROM superhero s\nJOIN colour c ON s.skin_colour_id = c.id\nWHERE s.superhero_name = 'Apocalypse'"
+ },
+ {
+  "db": "superhero",
+  "qid": 723,
+  "q": "Among the superheroes with blue eyes, how many of them have the super power of \"Agility\"?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT s.id)\nFROM superhero s\nJOIN colour c ON s.eye_colour_id = c.id\nJOIN hero_power hp ON s.id = hp.hero_id\nJOIN superpower sp ON hp.power_id = sp.id\nWHERE c.colour = 'Blue' AND sp.power_name = 'Agility'"
+ },
+ {
+  "db": "superhero",
+  "qid": 724,
+  "q": "Please list the superhero names of all the superheroes that have blue eyes and blond hair.",
+  "difficulty": "challenging",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.superhero_name\nFROM superhero s\nJOIN colour ce ON s.eye_colour_id = ce.id\nJOIN colour ch ON s.hair_colour_id = ch.id\nWHERE ce.colour = 'Blue' AND ch.colour = 'Blond'"
+ },
+ {
+  "db": "superhero",
+  "qid": 725,
+  "q": "How many superheroes are published by Marvel Comics?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS superhero_count\nFROM superhero s\nJOIN publisher p ON s.publisher_id = p.id\nWHERE p.publisher_name = 'Marvel Comics'"
+ },
+ {
+  "db": "superhero",
+  "qid": 726,
+  "q": "Rank heroes published by Marvel Comics by their height in descending order.",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \n    s.superhero_name,\n    s.height_cm,\n    RANK() OVER (ORDER BY s.height_cm DESC) AS rank\nFROM superhero AS s\nJOIN publisher AS p ON s.publisher_id = p.id\nWHERE p.publisher_name = 'Marvel Comics'\nORDER BY s.height_cm DESC"
+ },
+ {
+  "db": "superhero",
+  "qid": 727,
+  "q": "Who is the publisher of Sauron?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.publisher_name\nFROM superhero s\nJOIN publisher p ON s.publisher_id = p.id\nWHERE s.superhero_name = 'Sauron'"
+ },
+ {
+  "db": "superhero",
+  "qid": 728,
+  "q": "Rank superheroes from Marvel Comics by their eye color popularity, starting with the most common color.",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \n    c.colour AS eye_colour,\n    COUNT(s.id) AS superhero_count,\n    RANK() OVER (ORDER BY COUNT(s.id) DESC) AS rank\nFROM superhero s\nJOIN colour c ON s.eye_colour_id = c.id\nJOIN publisher p ON s.publisher_id = p.id\nWHERE p.publisher_name = 'Marvel Comics'\nGROUP BY c.colour\nORDER BY superhero_count DESC"
+ },
+ {
+  "db": "superhero",
+  "qid": 729,
+  "q": "What is the average height of the superheroes from Marvel Comics?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(s.height_cm) AS average_height\nFROM superhero s\nJOIN publisher p ON s.publisher_id = p.id\nWHERE p.publisher_name = 'Marvel Comics'"
+ },
+ {
+  "db": "superhero",
+  "qid": 730,
+  "q": "List the superheroes from Marvel Comics who have the super power of 'Super Strength'.",
+  "difficulty": "challenging",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.superhero_name\nFROM superhero s\nJOIN publisher p ON s.publisher_id = p.id\nJOIN hero_power hp ON s.id = hp.hero_id\nJOIN superpower sp ON hp.power_id = sp.id\nWHERE p.publisher_name = 'Marvel Comics'\n  AND sp.power_name = 'Super Strength'"
+ },
+ {
+  "db": "superhero",
+  "qid": 731,
+  "q": "How many superheroes did DC Comics publish?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS dc_hero_count\nFROM superhero s\nJOIN publisher p ON s.publisher_id = p.id\nWHERE p.publisher_name = 'DC Comics'"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1149,
+  "q": "Are there more in-patient or outpatient who were male? What is the deviation in percentage?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT \n    CASE \n        WHEN in_cnt > out_cnt THEN 'In-patient' \n        ELSE 'Out-patient' \n    END AS more_group,\n    (in_cnt * 100.0) / NULLIF(out_cnt, 0) AS deviation_percentage\nFROM (\n    SELECT \n        SUM(CASE WHEN SEX = 'M' AND Admission = '+' THEN 1 ELSE 0 END) AS in_cnt,\n        SUM(CASE WHEN SEX = 'M' AND Admission = '-' THEN 1 ELSE 0 END) AS out_cnt\n    FROM Patient\n) AS counts"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1150,
+  "q": "What is the percentage of female patient were born after 1930?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \n    (SUM(CASE WHEN SEX = 'F' AND CAST(strftime('%Y', Birthday) AS INTEGER) > 1930 THEN 1 ELSE 0 END) * 100.0) /\n    NULLIF(SUM(CASE WHEN SEX = 'F' THEN 1 ELSE 0 END), 0) AS percentage\nFROM Patient"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1151,
+  "q": "For patient born between Year 1930 to 1940, how many percent of them were inpatient?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \n    (SUM(CASE WHEN Admission = '+' THEN 1 ELSE 0 END) * 100.0) / COUNT(*) AS inpatient_percent\nFROM Patient\nWHERE Birthday BETWEEN '1930-01-01' AND '1940-12-31'"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1152,
+  "q": "What is the ratio of outpatient to inpatient followed up treatment among all the 'SLE' diagnosed patient?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \n    (SUM(CASE WHEN Diagnosis = 'SLE' AND Admission = '+' THEN 1 ELSE 0 END) * 1.0) /\n    NULLIF(SUM(CASE WHEN Diagnosis = 'SLE' AND Admission = '-' THEN 1 ELSE 0 END), 0) AS ratio\nFROM Patient"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1153,
+  "q": "What is the disease patient '30609' diagnosed with. List all the date of laboratory tests done for this patient.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Diagnosis AS Disease, l.Date\nFROM Patient p\nJOIN Laboratory l ON p.ID = l.ID\nWHERE p.ID = 30609"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1154,
+  "q": "State the sex and birthday of patient ID '163109'. When was the examination taken and what symptom does the patient had.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.SEX,\n       p.Birthday,\n       e.`Examination Date`,\n       e.Symptoms\nFROM Patient AS p\nJOIN Examination AS e ON p.ID = e.ID\nWHERE p.ID = 163109"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1155,
+  "q": "List the patient ID, sex and birthday of patient with LDH beyond normal range.",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT p.ID, p.SEX, p.Birthday\nFROM Patient p\nJOIN Laboratory l ON p.ID = l.ID\nWHERE l.LDH > 500"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1156,
+  "q": "State the ID and age of patient with positive degree of coagulation.",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT e.ID,\n       (strftime('%Y','now') - strftime('%Y', p.Birthday)) AS age\nFROM Examination e\nJOIN Patient p ON e.ID = p.ID\nWHERE e.RVVT = '+'"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1157,
+  "q": "For patients with severe degree of thrombosis, list their ID, sex and disease the patient is diagnosed with.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.ID, p.SEX, p.Diagnosis\nFROM Patient p\nJOIN Examination e ON p.ID = e.ID\nWHERE e.Thrombosis = 2"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1158,
+  "q": "List all patients who were born in 1937 whose total cholesterol was beyond the normal range.",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT p.* \nFROM Patient p\nJOIN Laboratory l ON p.ID = l.ID\nWHERE strftime('%Y', p.Birthday) = '1937'\n  AND l.`T-CHO` >= 250"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1159,
+  "q": "For patient with albumin level lower than 3.5, list their ID, sex and diagnosis.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT p.ID, p.SEX, p.Diagnosis\nFROM Patient p\nJOIN Laboratory l ON p.ID = l.ID\nWHERE l.ALB < 3.5"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1160,
+  "q": "What is the percentage of female patient had total protein not within the normal range?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT \n    CASE \n        WHEN total_female = 0 THEN 0 \n        ELSE 100.0 * abnormal_female / total_female \n    END AS percentage\nFROM (\n    SELECT \n        COUNT(DISTINCT p.ID) AS total_female,\n        COUNT(DISTINCT CASE WHEN l.TP < 6.0 OR l.TP > 8.5 THEN p.ID END) AS abnormal_female\n    FROM Patient p\n    LEFT JOIN Laboratory l ON p.ID = l.ID\n    WHERE p.SEX = 'F'\n) AS stats"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1161,
+  "q": "For in-patient age 50 and above, what is their average anti-cardiolipin antibody (IgG) concentration?",
+  "difficulty": "challenging",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(e.`aCL IgG`) AS avg_aCL_IgG\nFROM Examination e\nJOIN Patient p ON e.ID = p.ID\nWHERE p.Admission = '+'\n  AND (julianday('now') - julianday(p.Birthday)) / 365.25 >= 50"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1162,
+  "q": "How many female patients who came at the hospital in 1997 was immediately followed at the outpatient clinic?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM Patient \nWHERE SEX = 'F' \n  AND strftime('%Y', Description) = '1997' \n  AND Admission = '-'"
+ },
+ {
+  "db": "thrombosis_prediction",
+  "qid": 1163,
+  "q": "What was the age of the youngest patient when they initially arrived at the hospital?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT MIN(strftime('%Y', `First Date`) - strftime('%Y', Birthday)) AS youngest_age\nFROM Patient\nWHERE `First Date` IS NOT NULL\n  AND Birthday IS NOT NULL"
+ },
+ {
+  "db": "student_club",
+  "qid": 1312,
+  "q": "What's Angela Sanders's major?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT major.major_name\nFROM member\nJOIN major ON member.link_to_major = major.major_id\nWHERE member.first_name = 'Angela' AND member.last_name = 'Sanders'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1313,
+  "q": "How many students in the Student_Club are from the College of Engineering?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM member m\nJOIN major mj ON m.link_to_major = mj.major_id\nWHERE m.position = 'Student_Club' \n  AND mj.college = 'College of Engineering'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1314,
+  "q": "Please list the full names of the students in the Student_Club that come from the Art and Design Department.",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT m.first_name || ' ' || m.last_name AS full_name\nFROM member m\nJOIN major mj ON m.link_to_major = mj.major_id\nWHERE mj.department = 'Art and Design'\n  AND m.position = 'Student_Club'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1315,
+  "q": "How many students of the Student_Club have attended the event \"Women's Soccer\"?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT a.link_to_member) AS student_club_attendance\nFROM attendance a\nJOIN event e ON a.link_to_event = e.event_id\nJOIN member m ON a.link_to_member = m.member_id\nWHERE e.event_name = 'Women''s Soccer'\n  AND m.position = 'Student_Club'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1316,
+  "q": "Please list the phone numbers of the students from the Student_Club that has attended the event \"Women's Soccer\".",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT m.phone\nFROM member m\nJOIN attendance a ON m.member_id = a.link_to_member\nJOIN event e ON a.link_to_event = e.event_id\nWHERE e.event_name = 'Women''s Soccer'\n  AND m.position = 'Student_Club'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1317,
+  "q": "Among the students from the Student_Club who attended the event \"Women's Soccer\", how many of them want a T-shirt that's in medium size?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT m.member_id) AS medium_tshirt_count\nFROM member m\nJOIN attendance a ON m.member_id = a.link_to_member\nJOIN event e ON a.link_to_event = e.event_id\nWHERE e.event_name = 'Women''s Soccer'\n  AND m.t_shirt_size = 'Medium'\n  AND m.position = 'Student_Club'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1318,
+  "q": "What is the event that has the highest attendance of the students from the Student_Club?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT e.event_id, e.event_name, e.event_date, e.type, e.location, e.status, COUNT(a.link_to_member) AS attendance_count\nFROM event e\nJOIN attendance a ON e.event_id = a.link_to_event\nJOIN member m ON a.link_to_member = m.member_id\nWHERE m.position = 'Student_Club'\nGROUP BY e.event_id, e.event_name, e.event_date, e.type, e.location, e.status\nORDER BY attendance_count DESC\nLIMIT 1"
+ },
+ {
+  "db": "student_club",
+  "qid": 1319,
+  "q": "Which college is the vice president of the Student_Club from?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT m.college\nFROM member AS mem\nJOIN major AS m ON mem.link_to_major = m.major_id\nWHERE mem.position = 'Vice President'\n  AND mem.position LIKE '%Student_Club%'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1320,
+  "q": "Please list the event names of all the events attended by Maya Mclean.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT e.event_name\nFROM event e\nJOIN attendance a ON e.event_id = a.link_to_event\nJOIN member m ON a.link_to_member = m.member_id\nWHERE m.first_name = 'Maya' AND m.last_name = 'Mclean'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1321,
+  "q": "How many events of the Student_Club did Sacha Harrison attend in 2019?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT e.event_id) AS event_count\nFROM attendance a\nJOIN event e ON a.link_to_event = e.event_id\nJOIN member m ON a.link_to_member = m.member_id\nWHERE e.type = 'Student_Club'\n  AND m.first_name = 'Sacha'\n  AND m.last_name = 'Harrison'\n  AND strftime('%Y', e.event_date) = '2019'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1322,
+  "q": "Among the events attended by more than 10 members of the Student_Club, how many of them are meetings?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM (\n    SELECT e.event_id\n    FROM event e\n    JOIN attendance a ON e.event_id = a.link_to_event\n    JOIN member m ON a.link_to_member = m.member_id\n    WHERE e.type = 'Meeting' \n      AND m.position = 'Student_Club'\n    GROUP BY e.event_id\n    HAVING COUNT(DISTINCT m.member_id) > 10\n) AS sub"
+ },
+ {
+  "db": "student_club",
+  "qid": 1323,
+  "q": "List all the names of events that had an attendance of over 20 students but were not fundraisers.",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT e.event_name\nFROM event e\nJOIN attendance a ON e.event_id = a.link_to_event\nWHERE e.type <> 'fundraiser'\nGROUP BY e.event_id, e.event_name\nHAVING COUNT(a.link_to_member) > 20"
+ },
+ {
+  "db": "student_club",
+  "qid": 1324,
+  "q": "What is the average attendance of meetings in 2020?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT AVG(attendance_per_event) AS average_attendance\nFROM (\n    SELECT e.event_id, COUNT(a.link_to_member) AS attendance_per_event\n    FROM event e\n    LEFT JOIN attendance a ON e.event_id = a.link_to_event\n    WHERE e.type = 'Meeting'\n      AND strftime('%Y', e.event_date) = '2020'\n    GROUP BY e.event_id\n)"
+ },
+ {
+  "db": "student_club",
+  "qid": 1325,
+  "q": "What is the most expensive item that was spent in support of club events?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT e.expense_description, e.cost\nFROM expense e\nJOIN budget b ON e.link_to_budget = b.budget_id\nJOIN event ev ON b.link_to_event = ev.event_id\nORDER BY e.cost DESC\nLIMIT 1"
+ },
+ {
+  "db": "student_club",
+  "qid": 1326,
+  "q": "How many members of the Student_Club have majored Environmental Engineering?\n",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM member m\nJOIN major mj ON m.link_to_major = mj.major_id\nWHERE m.position = 'Student_Club'\n  AND mj.major_name = 'Environmental Engineering'"
+ }
+]

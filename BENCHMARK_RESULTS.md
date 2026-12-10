@@ -99,6 +99,25 @@ Lesson across v1–v3: each holdout round converts unknown failure classes
 into named, fixable ones. Scores across rounds are NOT comparable as a
 trend — each set probes different shapes by design.
 
+## Real BIRD — first run (2026-12-09)
+Direct-LLM baseline, 60 questions (15 x superhero, toxicology,
+student_club, thrombosis_prediction), real DDL + BIRD evidence hints:
+**61.7% EX (37/60)**, valid SQL 100%. Per database: superhero 14/15,
+thrombosis_prediction 11/15, toxicology 9/15, student_club 3/15.
+- student_club's collapse is one dominant, nameable failure: the model
+  invented a scope filter (member.position = 'Student_Club') on question
+  after question — nothing in bare DDL says the member table IS the club.
+  That is schema-semantics grounding: BIRD ships per-column description
+  files precisely for this, and a descriptions-on/off run is the clean
+  next experiment (same lesson as Spider's naming swing, one level up).
+- Other classes: extra result columns (borderline vs strict EX), and a
+  few genuinely harder aggregation formulas. Some BIRD gold queries are
+  themselves debatable (counting event_id as attendance) — public scores
+  stay comparative, never absolute truth, as the plan says.
+- Harness note: BIRD result sets mix NULLs and strings in one column and
+  crashed the scorer's sort; fixed by sorting on repr. Real-data
+  messiness in the *evaluation* layer, not just the data layer.
+
 ## GitHub (2026-12-09)
 All of the above is pushed: 6 commits on main of
 guptaishaan03/Marketing_Natural_Language_SQL_Engine (HEAD d48761f),

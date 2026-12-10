@@ -1,0 +1,10 @@
+# Benchmark data (downloaded, not vendored — ~550 MB)
+spider_data/
+dev_20240627/
+*.zip
+*.parquet
+bird_dev.json
+bird_mini_dev*
+spider_subset*
+results_*_raw*.jsonl
+*.log

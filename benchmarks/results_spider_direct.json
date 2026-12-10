@@ -1,0 +1,891 @@
+[
+ {
+  "db": "concert_singer",
+  "q": "How many singers do we have?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS singer_count FROM singer"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the total number of singers?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS total_singers FROM singer"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show name, country, age for all singers ordered by age from the oldest to the youngest.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Country, Age\nFROM singer\nORDER BY Age DESC"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names, countries, and ages for every singer in descending order of age?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Country, Age\nFROM singer\nORDER BY Age DESC"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the average, minimum, and maximum age of all singers from France?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(Age) AS average_age, MIN(Age) AS minimum_age, MAX(Age) AS maximum_age\nFROM singer\nWHERE Country = 'France'"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the average, minimum, and maximum age for all French singers?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT AVG(Age) AS average_age, MIN(Age) AS minimum_age, MAX(Age) AS maximum_age\nFROM singer\nWHERE Country = 'French'"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show the name and the release year of the song by the youngest singer.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Song_Name, Song_release_year\nFROM singer\nWHERE Age = (SELECT MIN(Age) FROM singer)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names and release years for all the songs of the youngest singer?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Song_Name, Song_release_year\nFROM singer\nWHERE Age = (SELECT MIN(Age) FROM singer)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are all distinct countries where singers above age 20 are from?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT Country FROM singer WHERE Age > 20"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are  the different countries with singers above age 20?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT Country FROM singer WHERE Age > 20"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show all countries and the number of singers in each country.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Country, COUNT(*) AS singer_count\nFROM singer\nGROUP BY Country"
+ },
+ {
+  "db": "concert_singer",
+  "q": "How many singers are from each country?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Country, COUNT(*) AS singer_count\nFROM singer\nGROUP BY Country"
+ },
+ {
+  "db": "concert_singer",
+  "q": "List all song names by singers above the average age.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Song_Name\nFROM singer\nWHERE Age > (SELECT AVG(Age) FROM singer)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are all the song names by singers who are older than average?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Song_Name FROM singer WHERE Age > (SELECT AVG(Age) FROM singer)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show location and name for all stadiums with a capacity between 5000 and 10000.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Location, Name\nFROM stadium\nWHERE Capacity BETWEEN 5000 AND 10000"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the locations and names of all stations with capacity between 5000 and 10000?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Location, Name\nFROM stadium\nWHERE Capacity BETWEEN 5000 AND 10000"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the maximum capacity and the average of all stadiums ?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT MAX(Capacity) AS max_capacity, AVG(Capacity) AS avg_capacity FROM stadium"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the average and maximum capacities for all stadiums ?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(Capacity) AS average_capacity, MAX(Capacity) AS maximum_capacity\nFROM stadium"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the name and capacity for the stadium with highest average attendance?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Capacity\nFROM stadium\nWHERE Average = (SELECT MAX(Average) FROM stadium)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the name and capacity for the stadium with the highest average attendance?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Capacity\nFROM stadium\nWHERE Average = (SELECT MAX(Average) FROM stadium)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "How many concerts are there in year 2014 or 2015?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS concert_count\nFROM concert\nWHERE Year IN ('2014', '2015')"
+ },
+ {
+  "db": "concert_singer",
+  "q": "How many concerts occurred in 2014 or 2015?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS concert_count\nFROM concert\nWHERE Year IN ('2014', '2015')"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show the stadium name and the number of concerts in each stadium.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.Name AS stadium_name,\n       COUNT(c.concert_ID) AS concert_count\nFROM stadium s\nLEFT JOIN concert c ON c.Stadium_ID = s.Stadium_ID\nGROUP BY s.Name"
+ },
+ {
+  "db": "concert_singer",
+  "q": "For each stadium, how many concerts play there?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.Stadium_ID, s.Name, COUNT(c.concert_ID) AS concert_count\nFROM stadium s\nLEFT JOIN concert c ON c.Stadium_ID = s.Stadium_ID\nGROUP BY s.Stadium_ID, s.Name"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show the stadium name and capacity with most number of concerts in year 2014 or after.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Name, s.Capacity\nFROM stadium s\nJOIN concert c ON c.Stadium_ID = s.Stadium_ID\nWHERE CAST(c.Year AS INTEGER) >= 2014\nGROUP BY s.Stadium_ID, s.Name, s.Capacity\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the name and capacity of the stadium with the most concerts after 2013 ?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Name, s.Capacity\nFROM stadium s\nJOIN concert c ON c.Stadium_ID = s.Stadium_ID\nWHERE CAST(c.Year AS INTEGER) > 2013\nGROUP BY s.Stadium_ID, s.Name, s.Capacity\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Which year has most number of concerts?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \"Year\"\nFROM concert\nGROUP BY \"Year\"\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the year that had the most concerts?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \"Year\" FROM concert GROUP BY \"Year\" ORDER BY COUNT(*) DESC LIMIT 1"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show the stadium names without any concert.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Name\nFROM stadium s\nLEFT JOIN concert c ON c.Stadium_ID = s.Stadium_ID\nWHERE c.concert_ID IS NULL"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names of the stadiums without any concerts?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name\nFROM stadium s\nLEFT JOIN concert c ON s.Stadium_ID = c.Stadium_ID\nWHERE c.concert_ID IS NULL"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show countries where a singer above age 40 and a singer below 30 are from.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s1.Country\nFROM singer s1\nWHERE s1.Age > 40\n  AND EXISTS (\n    SELECT 1\n    FROM singer s2\n    WHERE s2.Country = s1.Country\n      AND s2.Age < 30\n  )"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show names for all stadiums except for stadiums having a concert in year 2014.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name\nFROM stadium s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM concert c\n    WHERE c.Stadium_ID = s.Stadium_ID\n      AND c.Year = '2014'\n)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names of all stadiums that did not have a concert in 2014?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Name\nFROM stadium s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM concert c\n    WHERE c.Stadium_ID = s.Stadium_ID\n      AND c.Year = '2014'\n)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Show the name and theme for all concerts and the number of singers in each concert.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT c.concert_Name,\n       c.Theme,\n       COUNT(sic.Singer_ID) AS singer_count\nFROM concert AS c\nLEFT JOIN singer_in_concert AS sic\n       ON c.concert_ID = sic.concert_ID\nGROUP BY c.concert_ID, c.concert_Name, c.Theme"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names , themes , and number of singers for every concert ?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT c.concert_Name,\n       c.Theme,\n       COUNT(sic.Singer_ID) AS num_singers\nFROM concert AS c\nLEFT JOIN singer_in_concert AS sic\n       ON c.concert_ID = sic.concert_ID\nGROUP BY c.concert_Name, c.Theme"
+ },
+ {
+  "db": "concert_singer",
+  "q": "List singer names and number of concerts for each singer.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.Name, COUNT(sic.concert_ID) AS concert_count\nFROM singer s\nLEFT JOIN singer_in_concert sic ON s.Singer_ID = sic.Singer_ID\nGROUP BY s.Name"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names of the singers and number of concerts for each person?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.Name AS Singer_Name,\n       COUNT(sic.concert_ID) AS Concert_Count\nFROM singer s\nLEFT JOIN singer_in_concert sic ON s.Singer_ID = sic.Singer_ID\nGROUP BY s.Name"
+ },
+ {
+  "db": "concert_singer",
+  "q": "List all singer names in concerts in year 2014.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s.Name\nFROM singer s\nJOIN singer_in_concert sic ON s.Singer_ID = sic.Singer_ID\nJOIN concert c ON sic.concert_ID = c.concert_ID\nWHERE c.Year = '2014'"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names of the singers who performed in a concert in 2014?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s.Name\nFROM singer s\nJOIN singer_in_concert sic ON s.Singer_ID = sic.Singer_ID\nJOIN concert c ON sic.concert_ID = c.concert_ID\nWHERE c.Year = '2014'"
+ },
+ {
+  "db": "concert_singer",
+  "q": "what is the name and nation of the singer who have a song having 'Hey' in its name?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Country\nFROM singer\nWHERE Song_Name LIKE '%Hey%'"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What is the name and country of origin of every singer who has a song with the word 'Hey' in its title?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Country\nFROM singer\nWHERE Song_Name LIKE '%Hey%'"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Find the name and location of the stadiums which some concerts happened in the years of both 2014 and 2015.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Name, s.Location\nFROM stadium s\nWHERE EXISTS (SELECT 1 FROM concert c WHERE c.Stadium_ID = s.Stadium_ID AND c.Year = '2014')\n  AND EXISTS (SELECT 1 FROM concert c WHERE c.Stadium_ID = s.Stadium_ID AND c.Year = '2015')"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the names and locations of the stadiums that had concerts that occurred in both 2014 and 2015?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Name, s.Location\nFROM stadium s\nJOIN concert c ON c.Stadium_ID = s.Stadium_ID\nWHERE c.Year IN ('2014','2015')\nGROUP BY s.Name, s.Location\nHAVING COUNT(DISTINCT c.Year) = 2"
+ },
+ {
+  "db": "concert_singer",
+  "q": "Find the number of concerts happened in the stadium with the highest capacity .",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM concert \nWHERE Stadium_ID = (\n    SELECT Stadium_ID \n    FROM stadium \n    ORDER BY Capacity DESC \n    LIMIT 1\n)"
+ },
+ {
+  "db": "concert_singer",
+  "q": "What are the number of concerts that occurred in the stadium with the largest capacity ?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM concert \nWHERE Stadium_ID IN (\n    SELECT Stadium_ID \n    FROM stadium \n    WHERE Capacity = (SELECT MAX(Capacity) FROM stadium)\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the number of pets whose weight is heavier than 10.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) FROM Pets WHERE weight > 10"
+ },
+ {
+  "db": "pets_1",
+  "q": "How many pets have a greater weight than 10?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) FROM Pets WHERE weight > 10"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the weight of the youngest dog.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT weight\nFROM Pets\nWHERE PetType = 'dog'\n  AND pet_age = (SELECT MIN(pet_age) FROM Pets WHERE PetType = 'dog')"
+ },
+ {
+  "db": "pets_1",
+  "q": "How much does the youngest dog weigh?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT weight\nFROM Pets\nWHERE PetType = 'dog'\n  AND pet_age = (SELECT MIN(pet_age) FROM Pets WHERE PetType = 'dog')"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the maximum weight for each type of pet. List the maximum weight and pet type.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT PetType, MAX(weight) AS max_weight\nFROM Pets\nGROUP BY PetType"
+ },
+ {
+  "db": "pets_1",
+  "q": "List the maximum weight and type for each type of pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT MAX(weight) AS max_weight, PetType\nFROM Pets\nGROUP BY PetType"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find number of pets owned by students who are older than 20.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM Has_Pet hp\nJOIN Student s ON hp.StuID = s.StuID\nWHERE s.Age > 20"
+ },
+ {
+  "db": "pets_1",
+  "q": "How many pets are owned by students that have an age greater than 20?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM Has_Pet hp\nJOIN Student s ON hp.StuID = s.StuID\nWHERE s.Age > 20"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the number of dog pets that are raised by female students (with sex F).",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE s.Sex = 'F' \n  AND p.PetType = 'dog'"
+ },
+ {
+  "db": "pets_1",
+  "q": "How many dog pets are raised by female students?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) \nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE s.Sex = 'F' \n  AND p.PetType = 'dog'"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the number of distinct type of pets.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT PetType) AS distinct_pet_type_count FROM Pets"
+ },
+ {
+  "db": "pets_1",
+  "q": "How many different types of pet are there?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT PetType) AS pet_type_count FROM Pets"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the first name of students who have cat or dog pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s.Fname\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE p.PetType IN ('cat', 'dog')"
+ },
+ {
+  "db": "pets_1",
+  "q": "What are the first names of every student who has a cat or dog as a pet?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s.Fname\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE p.PetType IN ('cat', 'dog')"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the first name of students who have both cat and dog pets .",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Fname\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE p.PetType IN ('cat', 'dog')\nGROUP BY s.StuID, s.Fname\nHAVING COUNT(DISTINCT p.PetType) = 2"
+ },
+ {
+  "db": "pets_1",
+  "q": "What are the students' first names who have both cats and dogs as pets?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Fname\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE p.PetType IN ('cat', 'dog')\nGROUP BY s.StuID, s.Fname\nHAVING COUNT(DISTINCT p.PetType) = 2"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the major and age of students who do not have a cat pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Major, s.Age\nFROM Student s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID\n      AND p.PetType = 'cat'\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "What major is every student who does not own a cat as a pet, and also how old are they?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Major, s.Age\nFROM Student s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID\n      AND p.PetType = 'cat'\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the id of students who do not have a cat pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.StuID\nFROM Student s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID\n      AND p.PetType = 'cat'\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "What are the ids of the students who do not own cats as pets?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.StuID\nFROM Student s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID\n      AND p.PetType = 'cat'\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the first name and age of students who have a dog but do not have a cat as a pet.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.Fname, s.Age\nFROM Student s\nWHERE EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID AND p.PetType = 'dog'\n)\nAND NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID AND p.PetType = 'cat'\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the first name of every student who has a dog but does not have a cat?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.Fname\nFROM Student s\nWHERE EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID AND p.PetType = 'dog'\n)\nAND NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    JOIN Pets p ON hp.PetID = p.PetID\n    WHERE hp.StuID = s.StuID AND p.PetType = 'cat'\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the type and weight of the youngest pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT PetType, weight\nFROM Pets\nWHERE pet_age = (SELECT MIN(pet_age) FROM Pets)"
+ },
+ {
+  "db": "pets_1",
+  "q": "What type of pet is the youngest animal, and how much does it weigh?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT PetType, weight\nFROM Pets\nWHERE pet_age = (SELECT MIN(pet_age) FROM Pets)"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the id and weight of all pets whose age is older than 1.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT PetID, weight\nFROM Pets\nWHERE pet_age > 1"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the id and weight of every pet who is older than 1?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT PetID, weight\nFROM Pets\nWHERE pet_age > 1"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the average and maximum age for each type of pet.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT p.PetType,\n       AVG(p.pet_age) AS average_age,\n       MAX(p.pet_age) AS maximum_age\nFROM Pets p\nJOIN Has_Pet hp ON p.PetID = hp.PetID\nGROUP BY p.PetType"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the average and maximum age for each pet type?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT PetType,\n       AVG(pet_age) AS average_age,\n       MAX(pet_age) AS maximum_age\nFROM Pets\nGROUP BY PetType"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the average weight for each pet type.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT PetType, AVG(weight) AS average_weight\nFROM Pets\nGROUP BY PetType"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the average weight for each type of pet?",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT PetType, AVG(weight) AS average_weight\nFROM Pets\nGROUP BY PetType"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the first name and age of students who have a pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s.Fname, s.Age\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID"
+ },
+ {
+  "db": "pets_1",
+  "q": "What are the different first names and ages of the students who do have pets?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT s.Fname, s.Age\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the id of the pet owned by student whose last name is \u2018Smith\u2019.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT hp.PetID\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nWHERE s.LName = 'Smith'"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the id of the pet owned by the student whose last name is 'Smith'?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT hp.PetID\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nWHERE s.LName = 'Smith'"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the number of pets for each student who has any pet and student id.",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT h.StuID, COUNT(*) AS pet_count\nFROM Has_Pet h\nGROUP BY h.StuID"
+ },
+ {
+  "db": "pets_1",
+  "q": "For students who have pets , how many pets does each student have ? list their ids instead of names .",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT s.StuID, COUNT(h.PetID) AS pet_count\nFROM Student s\nJOIN Has_Pet h ON s.StuID = h.StuID\nGROUP BY s.StuID"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the first name and gender of student who have more than one pet.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Fname, s.Sex\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nGROUP BY s.StuID, s.Fname, s.Sex\nHAVING COUNT(hp.PetID) > 1"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the first name and gender of the all the students who have more than one pet?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.Fname, s.Sex\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nGROUP BY s.StuID, s.Fname, s.Sex\nHAVING COUNT(hp.PetID) > 1"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the last name of the student who has a cat that is age 3.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.LName\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE p.PetType = 'cat' AND p.pet_age = 3"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the last name of the student who has a cat that is 3 years old?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT s.LName\nFROM Student s\nJOIN Has_Pet hp ON s.StuID = hp.StuID\nJOIN Pets p ON hp.PetID = p.PetID\nWHERE p.PetType = 'cat' AND p.pet_age = 3"
+ },
+ {
+  "db": "pets_1",
+  "q": "Find the average age of students who do not have any pet .",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(s.Age) AS average_age\nFROM Student s\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Has_Pet hp\n    WHERE hp.StuID = s.StuID\n)"
+ },
+ {
+  "db": "pets_1",
+  "q": "What is the average age for all students who do not own any pets ?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(s.Age) AS avg_age\nFROM Student s\nLEFT JOIN Has_Pet hp ON s.StuID = hp.StuID\nWHERE hp.PetID IS NULL"
+ },
+ {
+  "db": "poker_player",
+  "q": "How many poker players are there?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) FROM poker_player"
+ },
+ {
+  "db": "poker_player",
+  "q": "Count the number of poker players.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) FROM poker_player"
+ },
+ {
+  "db": "poker_player",
+  "q": "List the earnings of poker players in descending order.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Earnings\nFROM poker_player\nORDER BY Earnings DESC"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the earnings of poker players, ordered descending by value?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Earnings\nFROM poker_player\nORDER BY Earnings DESC"
+ },
+ {
+  "db": "poker_player",
+  "q": "List the final tables made and the best finishes of poker players.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Final_Table_Made, Best_Finish\nFROM poker_player"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the final tables made and best finishes for all poker players?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Final_Table_Made, Best_Finish\nFROM poker_player"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the average earnings of poker players?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(Earnings) AS average_earnings FROM poker_player"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the average earnings across all poker players.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(Earnings) AS average_earnings FROM poker_player"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the money rank of the poker player with the highest earnings?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Money_Rank\nFROM poker_player\nORDER BY Earnings DESC\nLIMIT 1"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the money rank of the player with the greatest earnings.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Money_Rank\nFROM poker_player\nWHERE Earnings = (SELECT MAX(Earnings) FROM poker_player)"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the maximum number of final tables made among poker players with earnings less than 200000?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT MAX(Final_Table_Made) AS max_final_tables\nFROM poker_player\nWHERE Earnings < 200000"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the maximum final tables made across all poker players who have earnings below 200000.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT MAX(Final_Table_Made) AS max_final_tables\nFROM poker_player\nWHERE Earnings < 200000"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names of poker players?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT people.Name\nFROM people\nJOIN poker_player ON people.People_ID = poker_player.People_ID"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the names of all the poker players.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Name\nFROM people p\nJOIN poker_player pp ON p.People_ID = pp.People_ID"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names of poker players whose earnings is higher than 300000?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT people.Name\nFROM people\nJOIN poker_player ON people.People_ID = poker_player.People_ID\nWHERE poker_player.Earnings > 300000"
+ },
+ {
+  "db": "poker_player",
+  "q": "Give the names of poker players who have earnings above 300000.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT people.Name\nFROM poker_player\nJOIN people ON poker_player.People_ID = people.People_ID\nWHERE poker_player.Earnings > 300000"
+ },
+ {
+  "db": "poker_player",
+  "q": "List the names of poker players ordered by the final tables made in ascending order.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT people.Name\nFROM poker_player\nJOIN people ON poker_player.People_ID = people.People_ID\nORDER BY poker_player.Final_Table_Made ASC"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names of poker players, ordered ascending by the number of final tables they have made?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT people.Name\nFROM poker_player\nJOIN people ON poker_player.People_ID = people.People_ID\nORDER BY poker_player.Final_Table_Made ASC"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the birth date of the poker player with the lowest earnings?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Birth_Date\nFROM people p\nJOIN poker_player pp ON p.People_ID = pp.People_ID\nWHERE pp.Earnings = (SELECT MIN(Earnings) FROM poker_player)"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the birth date of the poker player with the lowest earnings.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Birth_Date\nFROM people p\nJOIN poker_player pp ON pp.People_ID = p.People_ID\nORDER BY pp.Earnings ASC\nLIMIT 1"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the money rank of the tallest poker player?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT pp.Money_Rank\nFROM poker_player pp\nJOIN people p ON pp.People_ID = p.People_ID\nORDER BY p.Height DESC\nLIMIT 1"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the money rank of the poker player with the greatest height.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT pp.Money_Rank\nFROM poker_player pp\nJOIN people p ON pp.People_ID = p.People_ID\nWHERE p.Height = (SELECT MAX(Height) FROM people)"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the average earnings of poker players with height higher than 200?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(pp.Earnings) AS avg_earnings\nFROM poker_player pp\nJOIN people p ON pp.People_ID = p.People_ID\nWHERE p.Height > 200"
+ },
+ {
+  "db": "poker_player",
+  "q": "Give average earnings of poker players who are taller than 200.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT AVG(pp.Earnings) AS average_earnings\nFROM poker_player pp\nJOIN people p ON pp.People_ID = p.People_ID\nWHERE p.Height > 200"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names of poker players in descending order of earnings?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT people.Name\nFROM people\nJOIN poker_player ON people.People_ID = poker_player.People_ID\nORDER BY poker_player.Earnings DESC"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the names of poker players sorted by their earnings descending.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Name\nFROM poker_player pp\nJOIN people p ON pp.People_ID = p.People_ID\nORDER BY pp.Earnings DESC"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are different nationalities of people and the corresponding number of people from each nation?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Nationality, COUNT(*) AS num_people\nFROM people\nGROUP BY Nationality"
+ },
+ {
+  "db": "poker_player",
+  "q": "How many people are there of each nationality?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Nationality, COUNT(*) AS count\nFROM people\nGROUP BY Nationality"
+ },
+ {
+  "db": "poker_player",
+  "q": "What is the most common nationality of people?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Nationality\nFROM people\nGROUP BY Nationality\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "poker_player",
+  "q": "Give the nationality that is most common across all people.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Nationality\nFROM people\nGROUP BY Nationality\nORDER BY COUNT(*) DESC\nLIMIT 1"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the nationalities that are shared by at least two people?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Nationality\nFROM people\nGROUP BY Nationality\nHAVING COUNT(DISTINCT People_ID) >= 2"
+ },
+ {
+  "db": "poker_player",
+  "q": "Return the nationalities for which there are two or more people.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Nationality\nFROM people\nGROUP BY Nationality\nHAVING COUNT(*) >= 2"
+ },
+ {
+  "db": "poker_player",
+  "q": "List the names and birth dates of people in ascending alphabetical order of name.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Birth_Date\nFROM people\nORDER BY Name ASC"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names and birth dates of people, ordered by their names in alphabetical order?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name, Birth_Date\nFROM people\nORDER BY Name ASC"
+ },
+ {
+  "db": "poker_player",
+  "q": "Show names of people whose nationality is not \"Russia\".",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name FROM people WHERE Nationality <> 'Russia'"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names of people who are not from Russia?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT Name FROM people WHERE Nationality <> 'Russia'"
+ },
+ {
+  "db": "poker_player",
+  "q": "List the names of people that are not poker players.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Name\nFROM people p\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM poker_player pp\n    WHERE pp.People_ID = p.People_ID\n)"
+ },
+ {
+  "db": "poker_player",
+  "q": "What are the names of people who do not play poker?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT p.Name\nFROM people p\nLEFT JOIN poker_player pp ON p.People_ID = pp.People_ID\nWHERE pp.People_ID IS NULL"
+ },
+ {
+  "db": "poker_player",
+  "q": "How many distinct nationalities are there?",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT Nationality) FROM people"
+ },
+ {
+  "db": "poker_player",
+  "q": "Count the number of different nationalities.",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT Nationality) FROM people"
+ }
+]
