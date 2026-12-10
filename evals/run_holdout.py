@@ -37,6 +37,14 @@ def main() -> int:
             time.sleep(2.2)
         try:
             it = normalise(extract_json(cache[h["id"]]))
+            from nl_to_sql.value_check import check_intent
+            it, repairs, flags = check_intent(it)
+            for r in repairs:
+                print(f"  {h['id']}: value snapped {r['field']} "
+                      f"{r['from']!r} -> {r['to']!r}")
+            for f in flags:
+                print(f"  {h['id']}: UNGROUNDED value {f['value']!r} "
+                      f"for {f['field']} (domain: {f['domain']})")
             candidates.append({"id": h["id"], "sql": compile_intent(it)})
             (ROOT / "evals" / "results" / f"holdout_{TAG}_intents.jsonl").open("a").write(
                 json.dumps({"id": h["id"], **it}) + "\n")

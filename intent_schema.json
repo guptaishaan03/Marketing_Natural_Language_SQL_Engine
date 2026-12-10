@@ -175,6 +175,14 @@
           "minimum": 0,
           "type": "integer"
         },
+        "distinct": {
+          "type": "boolean",
+          "description": "IR v1.3: count DISTINCT values of field (e.g. 'how many distinct countries'). Only meaningful for kind=count."
+        },
+        "ranking_only": {
+          "type": "boolean",
+          "description": "IR v1.3: the measure only ranks/groups; it is NOT returned as a column (e.g. 'which affiliate has the most funded leads? show just the name')."
+        },
         "fields": {
           "type": "array",
           "items": {

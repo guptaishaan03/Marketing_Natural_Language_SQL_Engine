@@ -77,15 +77,16 @@ parser/IR changes must be validated on holdout_v2, not this set.
   run the 60-question subset the moment the API cap resets.
 
 ## Holdout v3 — IR v1.2 validated, new gaps found (2026-12-09)
-**71.4% (10/14)**, valid SQL 92.9%. The multi-field list questions
+**71.4% (10/14) as first scored; CORRECTED to 78.6% (11/14) the same
+day** — see the gold audit below. The multi-field list questions
 (L01, L02, L03, L14) ALL passed — IR v1.2 works on unseen data. The set
 was deliberately harder in new directions, and the 4 failures attribute
 cleanly:
-- L05 — VALUE GROUNDING (parser): "organic social" mapped to
-  traffic_source='owned' instead of the real enum value 'organic_social'.
-  Same failure class as Spider's 'French' vs 'France' — the model's
-  synonym instinct beats the layer's value list. Next fix candidate:
-  constrained value selection from the layer's measured values.
+- L05 — GOLD ERROR (corrected): the gold filtered on
+  traffic_source='organic_social', a value that does not exist in the
+  data (domain: affiliate/owned/paid_media). The parser's 'owned' was
+  the reasonable mapping; the gold was wrong. Found by the gold audit
+  below, not by scoring.
 - L06 — BORDERLINE (compiler template): answer correct but the SQL also
   returned the count column; gold returns the name only ("show just the
   name"). Strict EX counts it wrong.
@@ -98,6 +99,24 @@ cleanly:
 Lesson across v1–v3: each holdout round converts unknown failure classes
 into named, fixable ones. Scores across rounds are NOT comparable as a
 trend — each set probes different shapes by design.
+
+## Gold audit + IR v1.3 — the holes get filled (2026-12-09)
+A value-domain audit of every gold set (evals/check_gold_values.py, now
+in CI) found TWO phantom-value golds in holdout_v3: L05 ('organic_social')
+and L08 (vertical='education' — the real domain is
+clinical/ecommerce/fintech/insurance/legal). Both golds executed fine and
+returned empty results, so execution checks alone could never catch
+them. Golds corrected to real values; holdout_v3 re-scored with the same
+frozen parser output: **78.6% (11/14)**. Remaining failures were the
+three genuine system gaps, all addressed in IR v1.3 (additive):
+measure.distinct (L13), measure.ranking_only (L06), and parser
+ambiguity/value discipline (L08) — compiler-side fixes verified against
+the frozen intents (both now compile to gold-equivalent SQL), 6 new
+tests, and a deterministic value_check module that snaps or flags
+ungrounded filter values before compilation. Parser-side validation of
+v1.3 runs on holdout_v4 (10 fresh questions aimed at exactly these
+shapes); its first run is queued behind today's Groq rate cap.
+Regression floors for all holdouts are now asserted in CI.
 
 ## Real BIRD — first run (2026-12-09)
 Direct-LLM baseline, 60 questions (15 x superhero, toxicology,

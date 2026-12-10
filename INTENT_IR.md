@@ -79,3 +79,19 @@ Files:
 - `measure.fields` (array of refs) for kind=list — exposed by holdout_v2
   K03 ("leads with their status" needs two columns; v1 lists carried one).
   Parser use of it is validated on holdout_v3, not before.
+## Amendment v1.3 (2026-12-09, additive)
+- `measure.distinct` (boolean) — "how many distinct countries" needs
+  COUNT(DISTINCT field); exposed by holdout_v3 L13.
+- `measure.ranking_only` (boolean) — the measure ranks but is not a
+  result column ("show just the name"); exposed by holdout_v3 L06.
+- Parser discipline rules (not schema): ambiguity requires two readings
+  that produce genuinely different SQL (L08 over-trigger); filter values
+  copied exactly from layer domains, no synonym substitution, unmatched
+  phrase -> ambiguous with candidate values (value-grounding class).
+- Deterministic backstop: src/nl_to_sql/value_check.py snaps
+  case/underscore variants to canonical domain values and flags
+  ungrounded values before compilation.
+- Gold-side lesson of the same day: holdout_v3's L05/L08 golds filtered
+  on values that do not exist in the data ('organic_social',
+  vertical='education'). Gold sets are now audited by
+  evals/check_gold_values.py, wired into CI.

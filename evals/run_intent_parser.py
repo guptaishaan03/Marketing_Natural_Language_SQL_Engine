@@ -111,6 +111,10 @@ Rules:
 - ROUNDING: percentages, money and fraud-score averages round to 2. Averages of time_on_page_sec round to 1.
 - ORDER BY FIELD (IR v1.1): superlative time questions — "most recently joined", "latest", "earliest", "oldest", "newest campaign" — order by the relevant DATE field, using order_by entry {{"by": "field", "field": "table.date_column", "direction": "desc" for most recent / "asc" for earliest}}, never by the listed name column.
 - MULTI-FIELD LISTS (IR v1.2): when the question asks for an entity "with their X" or names two things to show ("leads with their status", "name and country"), set measure.fields to ALL columns to display, primary first, e.g. ["leads.lead_id", "leads.status"]. Otherwise leave fields unset.
+- DISTINCT COUNTS (IR v1.3): "how many distinct/unique/different X" -> measure {{"kind": "count", "field": "<the X column>", "distinct": true}}.
+- RANKING ONLY (IR v1.3): when the question asks WHICH entity ranks first and to show only it ("which affiliate has the most funded leads? show just the name"), set "ranking_only": true on the measure so the count itself is not returned as a column.
+- AMBIGUITY DISCIPLINE (v1.3): status "ambiguous" ONLY when two readings would produce genuinely different SQL AND both are plausible for this schema. A question naming a clear metric and a clear filter is answerable even if a pedant could invent alternatives — do NOT mark it ambiguous. When you do mark ambiguous, readings must name the concrete alternatives.
+- VALUE DISCIPLINE (v1.3): filter values must be copied EXACTLY from the semantic layer's value lists (e.g. traffic_source is one of affiliate/owned/paid_media). Never substitute a synonym or a marketing near-equivalent. If the question's phrase matches NO listed value, mark status ambiguous with the candidate values as readings instead of guessing.
 - Output ONLY the JSON object. No explanation, no markdown fences.
 
 SEMANTIC LAYER:

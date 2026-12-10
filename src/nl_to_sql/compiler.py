@@ -135,9 +135,9 @@ def tables_touched(intent: dict) -> set[str]:
     return tabs
 
 
-def agg_expr(kind: str, field: str) -> str:
+def agg_expr(kind: str, field: str, distinct: bool = False) -> str:
     if kind == "count":
-        return f"COUNT({ref(field)})"
+        return f"COUNT(DISTINCT {ref(field)})" if distinct else f"COUNT({ref(field)})"
     if kind == "sum":
         return f"SUM({ref(field)})"
     if kind == "avg":
@@ -296,8 +296,15 @@ def compile_intent(intent: dict) -> str:  # noqa: C901 - templates are explicit 
         sel = [ref(f) for f in m.get("fields") or [m["field"]]]
         expr = None
     else:
-        expr = maybe_round(agg_expr(m["kind"], m["field"]), m)
-        sel = [dim_expr(d) for d in dims] + [f"{expr} AS result"]
+        expr = maybe_round(agg_expr(m["kind"], m["field"],
+                                    distinct=bool(m.get("distinct"))), m)
+        # ranking_only (IR v1.3): the measure ranks but is not shown —
+        # "which affiliate has the most funded leads? show just the name"
+        # (holdout_v3 L06 returned an extra count column).
+        if m.get("ranking_only") and dims:
+            sel = [dim_expr(d) for d in dims]
+        else:
+            sel = [dim_expr(d) for d in dims] + [f"{expr} AS result"]
     j = joins_for(base, needed)
     # A list joined across a fan-out (one-to-many) duplicates the listed
     # entity (holdout H05); DISTINCT is the correct reading of "which X".
@@ -323,7 +330,8 @@ def compile_intent(intent: dict) -> str:  # noqa: C901 - templates are explicit 
         elif m["kind"] == "list" and o.get("by") != "measure":
             target = ref(m["field"])
         elif o["by"] == "measure" and expr:
-            target = "result"
+            # ranking_only drops the result alias; order by the raw expr.
+            target = expr if (m.get("ranking_only") and dims) else "result"
         else:
             target = dim_expr(dims[0]) if dims else "result"
         sql += f" ORDER BY {target} {o['direction'].upper()}"
