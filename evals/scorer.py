@@ -53,8 +53,9 @@ def score(golden: list[dict], candidates: dict[str, str], db_path) -> dict:
             entry["candidate_tables"] = sorted(cand_t)
             entry["gold_tables"] = sorted(gold_t)
         per.append(entry)
-        by_cat[g["category"]][1] += 1
-        by_cat[g["category"]][0] += int(ok)
+        cat = g.get("category") or g.get("slice") or "uncategorised"
+        by_cat[cat][1] += 1
+        by_cat[cat][0] += int(ok)
     correct = sum(1 for p in per if p["status"] == "correct")
     status_by_id = {p["id"]: p["status"] for p in per}
     clean = [g for g in golden if g.get("overlap", "clean") == "clean"]

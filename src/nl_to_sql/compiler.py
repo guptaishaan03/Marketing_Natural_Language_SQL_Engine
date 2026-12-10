@@ -197,17 +197,18 @@ def compile_intent(intent: dict) -> str:  # noqa: C901 - templates are explicit 
                        and o.get("direction") == "desc"
                        for o in intent.get("order_by", []))
         if not (filters_ok and order_ok and not intent.get("time")
-                and not intent.get("having")):
+                and not intent.get("having")
+                and not m.get("ranking_only")):
             view_spec = None
-    if view_spec:
-        view = intent["preferred_source"]
-        dim_name = view_spec[1]
-        measure_col = m.get("metric_ref")
-        sql = f"SELECT {dim_name}, {measure_col} FROM {view}"
-        sql += f" ORDER BY {measure_col} DESC"
-        if intent.get("limit"):
-            sql += f" LIMIT {intent['limit']}"
-        return sql
+        else:
+            view = intent["preferred_source"]
+            dim_name = view_spec[1]
+            measure_col = m.get("metric_ref")
+            sql = f"SELECT {dim_name}, {measure_col} FROM {view}"
+            sql += f" ORDER BY {measure_col} DESC"
+            if intent.get("limit"):
+                sql += f" LIMIT {intent['limit']}"
+            return sql
 
     needed = tables_touched(intent)
     where = where_clause(intent)
