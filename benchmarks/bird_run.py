@@ -30,7 +30,10 @@ GROQ = Path.home() / "workspace/custom-connectors/custom.groq/bin/groq_chat.py"
 MODEL = "openai/gpt-oss-120b"
 import os
 DESC = os.environ.get("BIRD_DESC") == "1"
-CACHE = BENCH / ("results_bird_desc_raw.jsonl" if DESC else "results_bird_direct_raw.jsonl")
+VALUES = os.environ.get("BIRD_VALUES") == "1"   # CHESS-style value hints
+REPAIR = os.environ.get("BIRD_REPAIR") == "1"   # MAC-SQL-style refiner
+_mode = ("desc" if DESC else "direct") + ("_values" if VALUES else "") + ("_repair" if REPAIR else "")
+CACHE = BENCH / f"results_bird_{_mode}_raw.jsonl"
 import os as _os
 DBS = _os.environ.get("BIRD_DBS", "superhero,toxicology,student_club,thrombosis_prediction").split(",")
 PER_DB = 15
@@ -49,6 +52,42 @@ def descriptions_for(db_id: str) -> str:
                     if desc:
                         lines.append(f"{f.stem}.{row['original_column_name']}: {desc}")
     return "\n".join(lines)
+
+
+def value_hints(db_path: Path, question: str) -> str:
+    """CHESS (arXiv:2405.16755) retrieves database VALUES matching the
+    question; at our database sizes a direct scan with token-overlap +
+    edit similarity does the same job without LSH infrastructure."""
+    import difflib
+    import re as _re
+    qtoks = set(_re.findall(r"[a-z0-9]+", question.lower()))
+    con = sqlite3.connect(db_path)
+    tables = [r[0] for r in con.execute(
+        "SELECT name FROM sqlite_master WHERE type='table'")]
+    hints = []
+    for t in tables:
+        for _, col, typ, *_ in con.execute(f"PRAGMA table_info({t})"):
+            if "TEXT" not in (typ or "").upper() and typ:
+                continue
+            try:
+                vals = [str(r[0]) for r in con.execute(
+                    f"SELECT DISTINCT {col} FROM {t} WHERE {col} IS NOT NULL LIMIT 300")]
+            except sqlite3.Error:
+                continue
+            scored = []
+            for v in vals:
+                if len(v) > 60:
+                    continue  # prose, not a filter value
+                vtoks = set(_re.findall(r"[a-z0-9]+", v.lower()))
+                overlap = len(qtoks & vtoks)
+                ratio = max((difflib.SequenceMatcher(None, tok, v.lower()).ratio()
+                             for tok in qtoks if len(tok) > 3), default=0)
+                if overlap or ratio > 0.72:
+                    scored.append((overlap * 2 + ratio, v))
+            for _, v in sorted(scored, reverse=True)[:5]:
+                hints.append(f"{t}.{col} can be '{v}'")
+    con.close()
+    return "; ".join(hints[:24])
 
 
 def ddl_for(db_path: Path) -> str:
@@ -125,9 +164,13 @@ def main() -> int:
             desc = ""
             if DESC:
                 desc = f"\n\nColumn descriptions:\n{descriptions_for(d['db_id'])}"
+            vh = ""
+            if VALUES:
+                dbp = DEV / "dev_databases" / d["db_id"] / f"{d['db_id']}.sqlite"
+                vh = f"\n\nValues that actually exist in this database: {value_hints(dbp, d['question'])}"
             prompt = (f"Write ONE SQLite SELECT query for this question. "
                       f"Output ONLY the SQL, no explanation.\n\nSchema:\n"
-                      f"{ddls[d['db_id']]}{desc}\n\nQuestion: {d['question']}{ev}")
+                      f"{ddls[d['db_id']]}{desc}{vh}\n\nQuestion: {d['question']}{ev}")
             print(f"{i+1}/{len(picked)} {d['db_id']}: calling...", flush=True)
             cache[key] = call_groq(prompt)
             with open(CACHE, "a") as f:
@@ -137,6 +180,20 @@ def main() -> int:
         db = DEV / "dev_databases" / d["db_id"] / f"{d['db_id']}.sqlite"
         gold_rows, gold_err = run_sql(db, d["SQL"])
         cand_rows, cand_err = run_sql(db, sql)
+        if REPAIR and cand_err is not None:
+            rkey = key + "|repair"
+            if rkey not in cache:
+                rp = (f"Your SQLite query failed. Fix it and output ONLY the "
+                      f"corrected SQL.\n\nSchema:\n{ddls[d['db_id']]}\n\n"
+                      f"Question: {d['question']}\nYour SQL: {sql}\nError: {cand_err}")
+                cache[rkey] = call_groq(rp)
+                with open(CACHE, "a") as f:
+                    f.write(json.dumps({"key": rkey, "raw": cache[rkey]}) + "\n")
+                time.sleep(2.2)
+            sql2 = extract_sql(cache[rkey])
+            rows2, err2 = run_sql(db, sql2)
+            if err2 is None:
+                sql, cand_rows, cand_err = sql2, rows2, None
         ok = (cand_err is None and gold_err is None
               and norm(cand_rows) == norm(gold_rows))
         results.append({"db": d["db_id"], "qid": d["question_id"], "q": d["question"],
@@ -152,7 +209,7 @@ def main() -> int:
         rs = [r for r in results if r["db"] == db]
         if rs:
             print(f"  {db:24s} {sum(r['ok'] for r in rs)}/{len(rs)}")
-    (BENCH / ("results_bird_desc.json" if DESC else "results_bird_direct.json")).write_text(json.dumps(results, indent=1))
+    (BENCH / f"results_bird_{_mode}.json").write_text(json.dumps(results, indent=1))
     return 0
 
 
