@@ -76,6 +76,36 @@ parser/IR changes must be validated on holdout_v2, not this set.
   from the sqlite files + BIRD evidence hints, EX scoring) and ready to
   run the 60-question subset the moment the API cap resets.
 
+## Holdout v3 — IR v1.2 validated, new gaps found (2026-12-09)
+**71.4% (10/14)**, valid SQL 92.9%. The multi-field list questions
+(L01, L02, L03, L14) ALL passed — IR v1.2 works on unseen data. The set
+was deliberately harder in new directions, and the 4 failures attribute
+cleanly:
+- L05 — VALUE GROUNDING (parser): "organic social" mapped to
+  traffic_source='owned' instead of the real enum value 'organic_social'.
+  Same failure class as Spider's 'French' vs 'France' — the model's
+  synonym instinct beats the layer's value list. Next fix candidate:
+  constrained value selection from the layer's measured values.
+- L06 — BORDERLINE (compiler template): answer correct but the SQL also
+  returned the count column; gold returns the name only ("show just the
+  name"). Strict EX counts it wrong.
+- L08 — AMBIGUITY OVER-TRIGGER (parser): a plainly answerable question
+  marked status=ambiguous; the compiler refuses ambiguous intents by
+  design, so nothing ran. Ambiguity needs a genuine second reading.
+- L13 — IR GAP #3: COUNT vs COUNT(DISTINCT) — "how many distinct
+  countries" needs a distinct flag on count measures (candidate IR v1.3,
+  additive: measure.distinct).
+Lesson across v1–v3: each holdout round converts unknown failure classes
+into named, fixable ones. Scores across rounds are NOT comparable as a
+trend — each set probes different shapes by design.
+
+## GitHub (2026-12-09)
+All of the above is pushed: 6 commits on main of
+guptaishaan03/Marketing_Natural_Language_SQL_Engine (HEAD d48761f),
+including the CI workflow; first CI run completed SUCCESS. Auth route
+that finally worked: GitHub CLI device sign-in — pasted PATs kept
+arriving garbled (95 chars vs a valid 93) across three attempts.
+
 ## Where the system stands (all numbers measured this project)
 - Intent->SQL compiler on gold intents: 100% (24/24)
 - End-to-end on the tuned golden set: 100% (24/24) — tuned-set number

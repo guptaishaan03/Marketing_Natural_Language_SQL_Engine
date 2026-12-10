@@ -1,0 +1,13 @@
+{"id": "L01", "sql": "SELECT a.name, a.vertical_focus FROM affiliates a"}
+{"id": "L02", "sql": "SELECT c.brand_name, c.pricing_model, c.status FROM campaigns c"}
+{"id": "L03", "sql": "SELECT cv.conversion_id, cv.amount FROM conversions cv ORDER BY cv.created_at DESC LIMIT 5"}
+{"id": "L04", "sql": "SELECT COUNT(l.lead_id) AS result FROM leads l WHERE l.fraud_score > 0.5"}
+{"id": "L05", "sql": "SELECT ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN clicks cl ON l.click_id = cl.click_id WHERE cl.traffic_source = 'owned'"}
+{"id": "L06", "sql": "SELECT a.name, COUNT(l.lead_id) AS result FROM leads l JOIN affiliates a ON l.affiliate_id = a.affiliate_id WHERE l.status = 'funded' GROUP BY a.name ORDER BY result DESC LIMIT 1"}
+{"id": "L07", "sql": "SELECT cl.device_type, COUNT(cl.click_id) AS result FROM clicks cl GROUP BY cl.device_type ORDER BY result DESC"}
+{"id": "L09", "sql": "SELECT COUNT(c.campaign_id) AS result FROM campaigns c WHERE c.end_date < '2026-01-01'"}
+{"id": "L10", "sql": "SELECT cl.traffic_source, ROUND(100.0 * SUM(CASE WHEN l.status = 'funded' THEN 1 ELSE 0 END) / COUNT(l.lead_id), 2) AS lead_to_funded_pct FROM leads l JOIN clicks cl ON l.click_id = cl.click_id GROUP BY cl.traffic_source ORDER BY lead_to_funded_pct DESC"}
+{"id": "L11", "sql": "SELECT c.brand_name, ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id GROUP BY c.brand_name ORDER BY result DESC LIMIT 1"}
+{"id": "L12", "sql": "SELECT strftime('%Y-%m', l.created_at), COUNT(l.lead_id) AS result FROM leads l WHERE l.created_at >= '2026-01-01' AND l.created_at < '2027-01-01' GROUP BY strftime('%Y-%m', l.created_at) ORDER BY strftime('%Y-%m', l.created_at) ASC"}
+{"id": "L13", "sql": "SELECT COUNT(cl.geo_country) AS result FROM clicks cl"}
+{"id": "L14", "sql": "SELECT a.name, a.vertical_focus FROM affiliates a WHERE a.status = 'paused'"}
