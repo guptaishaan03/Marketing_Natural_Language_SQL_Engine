@@ -47,3 +47,33 @@ Surfaces: FastAPI (`src/main.py`) and Streamlit (`app.py`).
 - Every run is audit-logged (append-only, question hashed by default) —
   see `src/nl_to_sql/audit.py`. CTE queries are supported end-to-end
   (extraction + executor), with the whitelist still enforced inside CTE bodies.
+
+## The layered rebuild (2026-12-08/09) — where the project actually is
+
+The pipeline above is the original demo. The rebuild inverts it: the LLM
+no longer writes SQL at all.
+
+```
+question
+  ├─ LLM intent parser (Groq gpt-oss-120b) → Intent IR (versioned JSON:
+  │    status / entity / measure / dimensions / filters / time / having)
+  ├─ value_check (deterministic) → filter values snapped to or flagged
+  │    against the semantic layer's MEASURED value domains
+  ├─ Mechanical compiler (no LLM) → SQL: join-path BFS over the semantic
+  │    layer, ratio/derived templates, data-anchored relative time
+  └─ SQLite (same seeded data) — execution-scored everywhere
+```
+
+Components: semantic_layer.yaml (measured schema + joins + metrics +
+business terms, every fact source-labelled) · intent_schema.json (IR,
+additive-only evolution, now v1.3) · src/nl_to_sql/linking.py (schema
+linking: recall@10 0.986 with the layer vs 0.875 token baseline) ·
+src/nl_to_sql/compiler.py · src/nl_to_sql/value_check.py.
+
+Measured (details in BENCHMARK_RESULTS.md): golden set 100% end-to-end;
+held-out sets 93.8% / 92.9% / 78.6% (v3 corrected after a gold audit
+found phantom filter values in the gold itself — evals/check_gold_values.py
+now guards every gold set in CI); direct-LLM baselines on real
+benchmarks: Spider 86.6% (127 q), BIRD 61.7% (60 q). Every score in CI
+has a regression floor. The audit trail of what broke and what fixed it
+is the commit history plus BENCHMARK_RESULTS.md.
