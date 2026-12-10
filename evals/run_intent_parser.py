@@ -121,14 +121,14 @@ SEMANTIC LAYER:
 {SEM}
 
 EXAMPLES (question -> intent):
-{json.dumps(FEWSHOT, indent=1)}
+{json.dumps(FEWSHOT, separators=(',', ':'))}
 """
 
 
 def call_groq(question: str) -> str:
     prompt = SYSTEM + f"\nQUESTION: {question}\nINTENT JSON:"
     last = None
-    for wait in (0, 20, 40, 70):
+    for wait in (0, 30, 60, 120, 240, 240):
         if wait:
             time.sleep(wait)
         out = subprocess.run(
