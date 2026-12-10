@@ -1,69 +1,69 @@
-# Affiliati NL-to-SQL: Conversational Analytics Platform
+# Marketing NL-to-SQL Engine
 
-Turn plain-English business questions into accurate SQL insights for performance marketing teams.
+[![CI](https://github.com/guptaishaan03/Marketing_Natural_Language_SQL_Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/guptaishaan03/Marketing_Natural_Language_SQL_Engine/actions/workflows/ci.yml)
 
----
+Natural-language questions over a performance-marketing database
+(affiliates, campaigns, clicks, leads, conversions, commissions,
+revenue), answered with SQL you can inspect — built twice: first as a
+demo, then rebuilt as a layered system after an audit showed the demo's
+evaluation was measuring memorisation.
 
-## Mindset: Ship v1, Then Iterate
+## The rebuild (current architecture)
 
-**v1 = deployable prototype for presentation.** Must have: good performance, guardrails, production-style code, and fallbacks. Complete v1 → validate → present → then add features from the roadmap. Avoid scope creep.
-
-## What This Does
-
-- **Sales & Ops** ask: *"Which affiliates had the best CPA for fintech last month?"*
-- **System** returns: Generated SQL + results + optional natural language summary
-- **Trust** through: Transparent SQL, guardrails, read-only access
-
-## Project Structure
+The LLM never writes SQL. It writes a structured **Intent**, and
+deterministic code does the rest:
 
 ```
-NLtoSQL/
-├── PROJECT_PLAN.md       # Full 12-week plan, architecture, guardrails
-├── config/
-│   ├── schema.sql       # Affiliati-oriented DDL + views
-│   └── questions_eval.jsonl  # 20-question eval set
-├── src/                 # (To be built)
-└── README.md
+question
+  -> LLM intent parser (Groq gpt-oss-120b) -> Intent IR (versioned JSON)
+  -> value_check: filter values snapped/flagged against MEASURED domains
+  -> mechanical compiler (no LLM): join-path search over a semantic layer
+  -> SQLite, execution-scored against gold SQL everywhere
 ```
 
-## Quick Start
+Key pieces: `semantic_layer.yaml` (measured schema, joins, metric
+definitions, business terms — every fact labelled by source),
+`intent_schema.json` (the IR; additive-only evolution, v1.3),
+`src/nl_to_sql/linking.py` (schema linking), `src/nl_to_sql/compiler.py`,
+`src/nl_to_sql/value_check.py`. Design write-up: `ARCHITECTURE.md`.
+
+## Measured results (all reproducible from this repo)
+
+| Evaluation | Score |
+|---|---|
+| Golden set (24 q, decontaminated), end-to-end | **100%** |
+| Held-out sets written after each prompt freeze | 93.8% · 92.9% · 78.6% |
+| Schema linking recall@10 (semantic layer vs token baseline) | 0.986 vs 0.875 |
+| Spider (real benchmark, 127 q, direct-LLM baseline) | 86.6% execution accuracy |
+| BIRD (real benchmark, 60 q, direct-LLM baseline) | 61.7% execution accuracy |
+
+The held-out sets exist because the first 100% was meaningless: the
+original eval overlapped the demo's few-shot examples almost exactly.
+Each holdout round since has converted unknown failure classes into
+named, fixed ones — including two errors found in the *gold answers
+themselves* (filter values that don't exist in the data), now guarded
+by `evals/check_gold_values.py` in CI. Full evidence and failure
+attribution: `BENCHMARK_RESULTS.md`. Public benchmark scores are
+comparative, never absolute truth — some published gold queries are
+themselves debatable.
+
+## Run it
 
 ```bash
-# 1. Schema + seed data
-python scripts/seed_data.py
-python scripts/validate_data.py
-python scripts/validate_few_shot.py
-
-# 2. Install deps
-pip install -r requirements.txt
-
-# 3. LM Studio: Start the server and load Qwen2.5-VL-3B-Instruct (Q4_K_M)
-
-# 4. (Optional) Copy .env.example to .env and set LM_STUDIO_API_KEY
-
-# 5. Run API (terminal 1)
-uvicorn src.main:app --reload
-
-# 6. Run UI (terminal 2)
-streamlit run app.py
+pip install -r requirements.txt pytest pyyaml jsonschema
+python scripts/seed_data.py            # deterministic seeded DB (sha-verified)
+python -m pytest -q                    # 64 tests
+python evals/scorer.py --candidates evals/candidates_compiler.jsonl
+python evals/check_gold_values.py      # audit gold sets for phantom values
 ```
 
-Ask any question in plain English — it will use LM Studio when available, else demo fallback.
+CI runs all of the above plus score-regression floors for every
+held-out set on every push.
 
-## Key Design Principles
+## Legacy demo
 
-1. **Business-aligned** — Schema and questions match Affiliati's affiliate/paid/owned model
-2. **Grounded** — Schema-aware prompting, few-shot examples, validation
-3. **Transparent** — Always show SQL; users can verify
-4. **Production-ready** — Guardrails, monitoring, latency/cost optimization
-
-## Run Tests
-
-```bash
-pip install pytest
-pytest tests/test_queries.py -v
-```
-
-## Next Steps
-
-See [PROJECT_PLAN.md](./PROJECT_PLAN.md) for the full phased implementation plan.
+The original pipeline (LLM writes SQL directly, LM Studio, guardrailed
+executor, FastAPI/Streamlit surfaces) is still in `src/nl_to_sql/`
+(`pipeline.py`, `llm.py`, `executor.py`) and described in
+`ARCHITECTURE.md`. It works — it just isn't the part worth trusting,
+which is what the rebuild is about.
