@@ -1,0 +1,10 @@
+{"id": "M01", "sql": "SELECT COUNT(DISTINCT c.vertical) AS result FROM campaigns c"}
+{"id": "M02", "sql": "SELECT COUNT(DISTINCT cl.affiliate_id) AS result FROM clicks cl"}
+{"id": "M03", "sql": "SELECT c.brand_name FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id GROUP BY c.brand_name ORDER BY SUM(r.amount) DESC LIMIT 1"}
+{"id": "M04", "sql": "SELECT a.name FROM commissions cm JOIN affiliates a ON cm.affiliate_id = a.affiliate_id GROUP BY a.name ORDER BY ROUND(SUM(cm.amount), 2) DESC LIMIT 1"}
+{"id": "M05", "sql": "SELECT ROUND(AVG(l.fraud_score), 2) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id WHERE cl.geo_country = 'US'"}
+{"id": "M06", "sql": "SELECT ROUND(SUM(cm.amount), 2) AS result FROM commissions cm JOIN leads l ON cm.lead_id = l.lead_id JOIN campaigns c ON l.campaign_id = c.campaign_id WHERE c.vertical = 'insurance'"}
+{"id": "M07", "sql": "SELECT cl.traffic_source, ROUND(SUM(r.amount), 2) AS result FROM revenue r JOIN leads l ON r.lead_id = l.lead_id JOIN clicks cl ON l.click_id = cl.click_id GROUP BY cl.traffic_source ORDER BY result DESC"}
+{"id": "M08", "sql": "SELECT COUNT(l.lead_id) AS result FROM leads l JOIN clicks cl ON l.click_id = cl.click_id WHERE cl.traffic_source = 'paid_media'"}
+{"id": "M09", "sql": "SELECT COUNT(DISTINCT l.status) AS result FROM leads l"}
+{"id": "M10", "sql": "SELECT c.vertical FROM campaigns c GROUP BY c.vertical ORDER BY COUNT(c.campaign_id) DESC LIMIT 1"}

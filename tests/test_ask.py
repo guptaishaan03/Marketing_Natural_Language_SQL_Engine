@@ -41,3 +41,20 @@ def test_ungrounded_value_is_flagged_not_hidden():
                         "value": "social_media"}])
     res = run_intent(it)
     assert res["flags"], "phantom value must surface as a flag"
+
+
+def test_every_run_leaves_an_audit_row(tmp_path):
+    import sqlite3
+    audit = tmp_path / "audit.db"
+    it = dict(BASE, status="answerable",
+              measure={"kind": "count", "field": "leads.lead_id"})
+    run_intent(it, question="how many leads?", audit_path=audit)
+    it2 = dict(BASE, status="unanswerable",
+               measure={"kind": "count", "field": "leads.lead_id"},
+               unanswerable_reason="nope")
+    run_intent(it2, question="salary?", audit_path=audit)
+    rows = sqlite3.connect(audit).execute(
+        "SELECT stage, success, row_count FROM pipeline_runs ORDER BY id"
+    ).fetchall()
+    assert rows[0][0] == "answered" and rows[0][2] == 1  # row_count = result rows
+    assert rows[1][0] == "refused"

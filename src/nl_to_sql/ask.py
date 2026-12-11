@@ -26,22 +26,46 @@ DB = ROOT / "data/affiliati.db"
 
 from nl_to_sql.compiler import compile_intent  # noqa: E402
 from nl_to_sql.value_check import check_intent  # noqa: E402
+from nl_to_sql.audit import log_run  # noqa: E402
 
 
-def run_intent(intent: dict, db: Path = DB) -> dict:
-    """Deterministic half of the pipeline. Returns a result dict."""
+def run_intent(intent: dict, db: Path = DB, question: str = "",
+               audit_path=None) -> dict:
+    """Deterministic half of the pipeline. Returns a result dict.
+
+    Every run leaves an append-only audit row (the legacy pipeline had
+    this from the start; the layered pipeline initially shipped without
+    it — gap closed 2026-12-10). Logging never blocks a response.
+    """
     intent, repairs, flags = check_intent(intent)
     out = {"status": intent["status"], "repairs": repairs, "flags": flags}
-    if intent["status"] == "ambiguous":
-        out["readings"] = intent.get("ambiguities") or intent.get("ambiguity")
-        return out
-    if intent["status"] == "unanswerable":
-        out["reason"] = intent.get("unanswerable_reason")
-        return out
-    sql = compile_intent(intent)
-    out["sql"] = sql
-    con = sqlite3.connect(db)
-    out["rows"] = con.execute(sql).fetchall()
+    stage = {"ambiguous": "clarified", "unanswerable": "refused"}.get(
+        intent["status"], "answered")
+    sql, rows, error = None, [], None
+    try:
+        if intent["status"] == "ambiguous":
+            out["readings"] = (intent.get("ambiguities")
+                               or intent.get("ambiguity"))
+        elif intent["status"] == "unanswerable":
+            out["reason"] = intent.get("unanswerable_reason")
+        else:
+            sql = compile_intent(intent)
+            out["sql"] = sql
+            con = sqlite3.connect(db)
+            rows = con.execute(sql).fetchall()
+            out["rows"] = rows
+    except Exception as e:  # audit the failure, then let it propagate
+        error = f"{type(e).__name__}: {e}"
+        stage = "failed"
+        raise
+    finally:
+        try:
+            log_run(question=question or intent.get("question", ""),
+                    sql=sql, stage=stage, success=(stage != "failed"),
+                    row_count=len(rows), error=error,
+                    **({"audit_path": audit_path} if audit_path else {}))
+        except Exception:
+            pass
     return out
 
 
@@ -88,7 +112,7 @@ def main() -> int:
     from run_intent_parser import call_groq, extract_json, normalise
     intent = normalise(extract_json(call_groq(args.question)))
     print(f"Intent: {json.dumps(intent)[:300]}")
-    _print(run_intent(intent))
+    _print(run_intent(intent, question=args.question))
     return 0
 
 
