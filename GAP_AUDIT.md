@@ -19,15 +19,20 @@ Status after this pass in brackets.
    while SQL accuracy got five rounds. [CLOSED — run_slices_ir.py.]
 4. **No latency or cost numbers anywhere.** DMLS basics: a system
    whose only cost is an LLM call should report per-question latency
-   and token spend. The runners don't even time calls. [OPEN — small
-   fix, not yet done.]
+   and token spend. The runners don't even time calls. [CLOSED
+   2026-12-12 — both runners now report live-call count, mean, p95
+   and total seconds alongside every score.]
 
 ## Data realism
 5. **Own database is too clean.** No NULLs in measured columns, no
    duplicate ids, no name variants, no drift — while the project's own
    data-quality rule (and BIRD's NULL/string crash of our scorer)
    says real data is the opposite. The C7 data-quality layer from the
-   phase plan was never built. [OPEN — biggest structural gap.]
+   phase plan was never built. [SCANNER BUILT 2026-12-12 —
+   src/nl_to_sql/data_quality.py checks duplicate PKs, dangling FKs,
+   domain violations, NULL keys, name variants; clean on the seeded
+   DB and proven against planted corruption (tests). Still open:
+   wiring its flags into ask-time answers.]
 6. **Single domain.** Everything is performance marketing. Spider and
    BIRD partially cover generality; the IR's metric machinery
    (ratios, funded-gateway) is domain-shaped by design and would need
@@ -84,3 +89,5 @@ Status after this pass in brackets.
 - Audit logging wired into the layered pipeline + test (gap 7).
 - CHESS value-retrieval and MAC-SQL refiner measurements running
   (gap 2, partly).
+- C7 data-quality scanner built + planted-corruption tests (gap 5,
+  partly); latency instrumentation in both runners (gap 4).

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "evals"))
-from run_intent_parser import call_groq, extract_json, normalise  # noqa: E402
+from run_intent_parser import call_groq, extract_json, normalise, latency_summary  # noqa: E402
 from nl_to_sql.compiler import compile_intent  # noqa: E402
 
 TAG = sys.argv[1] if len(sys.argv) > 1 else "v1"
@@ -55,6 +55,7 @@ def main() -> int:
         for c in candidates:
             f.write(json.dumps(c) + "\n")
     print(f"compiled {len(candidates)}/{len(holdout)}")
+    print(f"parser latency: {latency_summary()}")
     return 0
 
 

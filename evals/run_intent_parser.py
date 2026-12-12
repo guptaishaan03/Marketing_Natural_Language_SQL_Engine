@@ -125,17 +125,34 @@ EXAMPLES (question -> intent):
 """
 
 
+CALL_TIMES_MS: list[int] = []
+
+
+def latency_summary() -> str:
+    """Gap-audit item (2026-12-10): the runners never timed the LLM
+    calls. Every end-to-end number now ships with its serving cost."""
+    if not CALL_TIMES_MS:
+        return "no live calls this run (all cached)"
+    ts = sorted(CALL_TIMES_MS)
+    mean = sum(ts) / len(ts)
+    p95 = ts[min(len(ts) - 1, int(0.95 * len(ts)))]
+    return (f"{len(ts)} live calls, mean {mean/1000:.1f}s, "
+            f"p95 {p95/1000:.1f}s, total {sum(ts)/1000:.0f}s")
+
+
 def call_groq(question: str) -> str:
     prompt = SYSTEM + f"\nQUESTION: {question}\nINTENT JSON:"
     last = None
     for wait in (0, 30, 60, 120, 240, 240):
         if wait:
             time.sleep(wait)
+        t0 = time.perf_counter()
         out = subprocess.run(
             ["python3", str(GROQ), "--model", MODEL, "--temperature", "0",
              "--prompt", prompt],
             capture_output=True, text=True, timeout=180)
         if out.returncode == 0:
+            CALL_TIMES_MS.append(int((time.perf_counter() - t0) * 1000))
             return out.stdout.strip()
         last = out.stderr[-300:]
         if "429" not in out.stderr:
@@ -231,6 +248,7 @@ def main() -> int:
             p["time"].get("window", {}).get("days") == (gold["time"].get("window") or {}).get("days"))
         fields["limit"] += p.get("limit") == gold.get("limit")
     print(f"\nparsed {n}/{len(golden)} intents; compiled {len(candidates)}")
+    print(f"parser latency: {latency_summary()}")
     print("field-level intent accuracy (vs hand-annotated gold intents):")
     for k, v in fields.items():
         print(f"  {k:26s} {v}/{n}  {100*v/n:.1f}%")
