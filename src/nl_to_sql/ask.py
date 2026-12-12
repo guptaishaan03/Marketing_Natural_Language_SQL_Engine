@@ -67,10 +67,11 @@ def run_intent(intent: dict, db: Path = DB, question: str = "",
             con = sqlite3.connect(db)
             rows = con.execute(sql).fetchall()
             out["rows"] = rows
-    except Exception as e:  # audit the failure, then let it propagate
+    except Exception as e:  # compile/exec failure -> clean refusal
         error = f"{type(e).__name__}: {e}"
         stage = "failed"
-        raise
+        out = {"status": "unanswerable", "repairs": repairs, "flags": flags,
+               "reason": f"could not compile safely ({error})"}
     finally:
         try:
             log_run(question=question or intent.get("question", ""),

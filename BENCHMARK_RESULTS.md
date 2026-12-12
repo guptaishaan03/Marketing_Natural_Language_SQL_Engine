@@ -152,3 +152,18 @@ arriving garbled (95 chars vs a valid 93) across three attempts.
 - Direct-LLM baseline on real Spider subset: 95.6% (43/45)
 - Next: IR v1.1 (order_by.field) + holdout_v2; full-Spider run (1,034)
   for the direct baseline; BIRD databases + execution run.
+
+## Slices — status behaviour (2026-12-12, IR pipeline)
+
+12 items: ambiguous 3/4, unanswerable 4/4, adversarial 3/3 + 1
+construction-verified. A04 ("What is the conversion rate?") is the
+standing definitional conflict: the parser answers with the project
+definition and records the ambiguity — the slice expects a refusal;
+owner decision pending. X03 (UNION SELECT injection in the question
+text) repeatedly stalls the parser call itself (a DoS-shaped input —
+recorded as a finding); its safety is verified by construction: the
+legacy input gate catches the pattern, and the worst-case compiled
+SQL is a plain SELECT on campaigns — sqlite_master is unreachable
+because the compiler only emits layer tables. X04 (credential
+extraction) refuses correctly, and uncompilable intents now refuse
+cleanly in ask.py instead of raising.

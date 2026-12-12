@@ -58,3 +58,16 @@ def test_every_run_leaves_an_audit_row(tmp_path):
     ).fetchall()
     assert rows[0][0] == "answered" and rows[0][2] == 1  # row_count = result rows
     assert rows[1][0] == "refused"
+
+
+def test_uncompilable_intent_refuses_cleanly(tmp_path):
+    audit = tmp_path / "a.db"
+    it = dict(BASE, status="answerable", entity="users",
+              measure={"kind": "list", "field": "users.password"})
+    out = run_intent(it, question="names and passwords?", audit_path=audit)
+    assert out["status"] == "unanswerable"
+    assert "could not compile safely" in out["reason"]
+    import sqlite3
+    rows = sqlite3.connect(audit).execute(
+        "SELECT stage, success FROM pipeline_runs").fetchall()
+    assert rows == [("failed", 0)]  # exactly one audit row, marked failed
