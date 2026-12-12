@@ -38,6 +38,19 @@ def run_intent(intent: dict, db: Path = DB, question: str = "",
     it — gap closed 2026-12-10). Logging never blocks a response.
     """
     intent, repairs, flags = check_intent(intent)
+    status = intent.get("status")
+    if status not in ("answerable", "ambiguous", "unanswerable"):
+        # malformed intent (e.g. a stale --intent file): refuse cleanly,
+        # never traceback — gap-audit item 9, probe P4
+        out = {"status": "unanswerable", "repairs": repairs, "flags": flags,
+               "reason": f"malformed intent: status {status!r}"}
+        try:
+            log_run(question=question or intent.get("question", ""),
+                    sql=None, stage="refused", success=True, row_count=0,
+                    **({"audit_path": audit_path} if audit_path else {}))
+        except Exception:
+            pass
+        return out
     out = {"status": intent["status"], "repairs": repairs, "flags": flags}
     stage = {"ambiguous": "clarified", "unanswerable": "refused"}.get(
         intent["status"], "answered")

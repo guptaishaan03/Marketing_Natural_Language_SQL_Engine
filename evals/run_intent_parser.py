@@ -177,6 +177,9 @@ def normalise(raw: dict) -> dict:
     for k in ("dimensions", "filters", "having", "order_by", "ambiguity"):
         if it.get(k) is None:
             it[k] = []
+    for f in it.get("filters") or []:
+        if f.get("op") == "in" and not isinstance(f.get("value"), list):
+            f["value"] = [f.get("value")]  # scalar IN -> invalid SQL otherwise
     return it
 
 

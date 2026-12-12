@@ -51,8 +51,12 @@ Status after this pass in brackets.
    refiner is worth ~4.6 points where an LLM writes SQL; our compiler
    path doesn't need it, but the ask.py live path has no recovery if
    the parser emits an uncompilable intent beyond a raw exception.
-   [PARTLY OPEN — status handling covers ambiguous/unanswerable;
-   malformed-intent recovery is a parse retry, not yet built.]
+   [PARTLY CLOSED 2026-12-12 — malformed intents (missing/invalid
+   status) now refuse cleanly in ask.py instead of KeyError; scalar
+   IN values are coerced at normalise AND compiler level (they
+   produced invalid `IN 'funded'` SQL); numeric values against text
+   domains are flagged. A parse-retry loop for live mode is still
+   not built.]
 10. **Clarification is one-way.** ask.py prints readings for an
     ambiguous question but cannot accept the user's choice and
     continue. C8's loop is half-built. [OPEN.]

@@ -77,7 +77,8 @@ def where_clause(intent: dict) -> list[str]:
         elif f["op"] == "is_not_null":
             out.append(f"{r} IS NOT NULL")
         elif f["op"] == "in":
-            out.append(f"{r} IN {literal(f['value'])}")
+            v = f["value"] if isinstance(f["value"], list) else [f["value"]]
+            out.append(f"{r} IN {literal(v)}")
         else:
             out.append(f"{r} {f['op']} {literal(f['value'])}")
     t = intent.get("time")

@@ -56,6 +56,12 @@ def check_intent(intent: dict) -> tuple[dict, list, list]:
             domain = doms[ref]
             values = f["value"] if isinstance(f.get("value"), list) else [f.get("value")]
             if not all(isinstance(v, str) for v in values):
+                # a number can never match a text domain — flag it
+                # instead of silently passing it through (probe P1)
+                for v in values:
+                    if not isinstance(v, str):
+                        flags.append({"where": where, "field": ref,
+                                      "value": v, "domain": domain})
                 continue
             snapped = []
             for v in values:
