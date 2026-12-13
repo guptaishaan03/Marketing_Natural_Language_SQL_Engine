@@ -1,5 +1,9 @@
 # Marketing NL-to-SQL Engine
 
+Built under the owner's project ideology — own it end to end,
+adoption is the bar, honest measured numbers with the method
+attached: [docs/PROJECT_IDEOLOGY.md](docs/PROJECT_IDEOLOGY.md).
+
 [![CI](https://github.com/guptaishaan03/Marketing_Natural_Language_SQL_Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/guptaishaan03/Marketing_Natural_Language_SQL_Engine/actions/workflows/ci.yml)
 
 Natural-language questions over a performance-marketing database
