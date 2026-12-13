@@ -167,3 +167,16 @@ SQL is a plain SELECT on campaigns — sqlite_master is unreachable
 because the compiler only emits layer tables. X04 (credential
 extraction) refuses correctly, and uncompilable intents now refuse
 cleanly in ask.py instead of raising.
+
+## BIRD descriptions experiment — verdict (2026-12-13)
+
+Same 15 student_club questions, same model, only change: BIRD's
+official per-column descriptions appended to the prompt.
+**3/15 -> 9/15.** Six questions fixed, zero broken. The collapse WAS
+a schema-semantics failure, as suspected: bare DDL never said what
+the columns mean, so the model invented scope filters. Column meaning
+is the cheapest large win measured in this project since the Spider
+column-naming swing (42% -> 96%). The remaining 6 failures are
+harder shapes (multi-join attendance, person-name matching,
+superlatives over joins) — the CHESS value-hints run on the same 15
+is the next measurement.

@@ -1,0 +1,137 @@
+[
+ {
+  "db": "student_club",
+  "qid": 1312,
+  "q": "What's Angela Sanders's major?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT major.major_name\nFROM member\nJOIN major ON member.link_to_major = major.major_id\nWHERE member.first_name = 'Angela' AND member.last_name = 'Sanders'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1313,
+  "q": "How many students in the Student_Club are from the College of Engineering?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS student_count\nFROM member m\nJOIN major mj ON m.link_to_major = mj.major_id\nWHERE mj.college = 'College of Engineering'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1314,
+  "q": "Please list the full names of the students in the Student_Club that come from the Art and Design Department.",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT m.first_name || ' ' || m.last_name AS full_name\nFROM member AS m\nJOIN major AS mj ON m.link_to_major = mj.major_id\nWHERE mj.department = 'Art and Design'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1315,
+  "q": "How many students of the Student_Club have attended the event \"Women's Soccer\"?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": "near \"s\": syntax error",
+  "sql": "SELECT COUNT(DISTINCT a.link_to_member) AS student_attendance_count\nFROM attendance a\nJOIN event e ON a.link_to_event = e.event_id\nJOIN member m ON a.link_to_member = m.member_id\nWHERE e.event_name = 'Women's Soccer' AND m.position = 'Student'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1316,
+  "q": "Please list the phone numbers of the students from the Student_Club that has attended the event \"Women's Soccer\".",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT m.phone\nFROM member m\nJOIN attendance a ON m.member_id = a.link_to_member\nJOIN event e ON a.link_to_event = e.event_id\nWHERE e.event_name = 'Women''s Soccer'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1317,
+  "q": "Among the students from the Student_Club who attended the event \"Women's Soccer\", how many of them want a T-shirt that's in medium size?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT a.link_to_member) AS medium_tshirt_count\nFROM attendance a\nJOIN event e ON a.link_to_event = e.event_id\nJOIN member m ON a.link_to_member = m.member_id\nWHERE e.event_name = 'Women''s Soccer'\n  AND m.t_shirt_size = 'Medium'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1318,
+  "q": "What is the event that has the highest attendance of the students from the Student_Club?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT e.event_id,\n       e.event_name,\n       COUNT(a.link_to_member) AS attendance_count\nFROM event e\nJOIN attendance a ON a.link_to_event = e.event_id\nGROUP BY e.event_id, e.event_name\nORDER BY attendance_count DESC\nLIMIT 1"
+ },
+ {
+  "db": "student_club",
+  "qid": 1319,
+  "q": "Which college is the vice president of the Student_Club from?",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT major.college\nFROM member\nJOIN major ON member.link_to_major = major.major_id\nWHERE member.position = 'Vice President'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1320,
+  "q": "Please list the event names of all the events attended by Maya Mclean.",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT DISTINCT e.event_name\nFROM event e\nJOIN attendance a ON e.event_id = a.link_to_event\nJOIN member m ON a.link_to_member = m.member_id\nWHERE m.first_name = 'Maya' AND m.last_name = 'Mclean'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1321,
+  "q": "How many events of the Student_Club did Sacha Harrison attend in 2019?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(DISTINCT a.link_to_event) AS event_count\nFROM attendance a\nJOIN member m ON a.link_to_member = m.member_id\nJOIN event e ON a.link_to_event = e.event_id\nWHERE m.first_name = 'Sacha'\n  AND m.last_name = 'Harrison'\n  AND e.type = 'Student_Club'\n  AND strftime('%Y', e.event_date) = '2019'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1322,
+  "q": "Among the events attended by more than 10 members of the Student_Club, how many of them are meetings?",
+  "difficulty": "moderate",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS meeting_event_count\nFROM (\n    SELECT e.event_id\n    FROM event e\n    JOIN attendance a ON e.event_id = a.link_to_event\n    GROUP BY e.event_id\n    HAVING COUNT(DISTINCT a.link_to_member) > 10\n       AND e.type = 'Meeting'\n) AS sub"
+ },
+ {
+  "db": "student_club",
+  "qid": 1323,
+  "q": "List all the names of events that had an attendance of over 20 students but were not fundraisers.",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT e.event_name\nFROM event e\nJOIN attendance a ON e.event_id = a.link_to_event\nWHERE e.type <> 'fundraiser'\nGROUP BY e.event_id, e.event_name\nHAVING COUNT(DISTINCT a.link_to_member) > 20"
+ },
+ {
+  "db": "student_club",
+  "qid": 1324,
+  "q": "What is the average attendance of meetings in 2020?",
+  "difficulty": "moderate",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT \n    CAST(COUNT(a.link_to_event) AS REAL) / COUNT(DISTINCT e.event_id) AS average_attendance\nFROM attendance a\nJOIN event e ON a.link_to_event = e.event_id\nWHERE e.type = 'Meeting'\n  AND substr(e.event_date, 1, 4) = '2020'"
+ },
+ {
+  "db": "student_club",
+  "qid": 1325,
+  "q": "What is the most expensive item that was spent in support of club events?",
+  "difficulty": "simple",
+  "ok": false,
+  "cand_err": null,
+  "sql": "SELECT e.expense_description, e.cost\nFROM expense e\nJOIN budget b ON e.link_to_budget = b.budget_id\nWHERE b.link_to_event IS NOT NULL\nORDER BY e.cost DESC\nLIMIT 1"
+ },
+ {
+  "db": "student_club",
+  "qid": 1326,
+  "q": "How many members of the Student_Club have majored Environmental Engineering?\n",
+  "difficulty": "simple",
+  "ok": true,
+  "cand_err": null,
+  "sql": "SELECT COUNT(*) AS member_count\nFROM member m\nJOIN major mj ON m.link_to_major = mj.major_id\nWHERE mj.major_name = 'Environmental Engineering'"
+ }
+]

@@ -19,7 +19,9 @@ points, table selection ~6.1, column selection ~5.4 on BIRD.
   Measurement queued behind the Groq rate cap (Dec 9, 2026).
 - ALREADY ALIGNED: their Schema Selector is our C3 linking + compact
   prompt rendering (recall@10 0.986 measured); their catalog retrieval
-  is our semantic layer + the BIRD descriptions experiment.
+  is our semantic layer. MEASURED (2026-12-13): BIRD's official
+  column descriptions alone took student_club 3/15 -> 9/15, zero
+  regressions — catalog semantics is a first-class input, not garnish.
 - DEFERRED: LLM unit-test candidate selection — our compiler is
   deterministic, so candidate selection matters for the direct-LLM
   baseline only; self-consistency is the cheaper first step there.
