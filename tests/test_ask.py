@@ -71,3 +71,31 @@ def test_uncompilable_intent_refuses_cleanly(tmp_path):
     rows = sqlite3.connect(audit).execute(
         "SELECT stage, success FROM pipeline_runs").fetchall()
     assert rows == [("failed", 0)]  # exactly one audit row, marked failed
+
+
+def test_clarification_helpers():
+    from nl_to_sql.ask import augment_question, reading_choices
+    it = {"ambiguity": [{"term": "conversion rate",
+                         "readings": ["leads/clicks", "funded/clicks"]}]}
+    assert reading_choices(it) == ["leads/clicks", "funded/clicks"]
+    q = augment_question("What is the conversion rate?", "leads/clicks")
+    assert "leads/clicks" in q and q.startswith("What is the conversion rate?")
+
+
+def test_dq_warnings_surface_on_dirty_db(tmp_path):
+    import shutil
+    from nl_to_sql.ask import run_intent
+    dirty = tmp_path / "dirty.db"
+    from nl_to_sql.ask import DB as ASK_DB
+    shutil.copy(ASK_DB, dirty)
+    import sqlite3
+    con = sqlite3.connect(dirty)
+    con.execute("INSERT INTO leads (lead_id, click_id, campaign_id,"
+                " affiliate_id, status, created_at) VALUES"
+                " (900001, 999999, 1, 1, 'funded', '2026-01-01')")
+    con.commit(); con.close()
+    it = dict(BASE, status="answerable",
+              measure={"kind": "count", "field": "leads.lead_id"})
+    out = run_intent(it, db=dirty, audit_path=tmp_path / "a.db")
+    checks = {w["check"] for w in out["dq_warnings"]}
+    assert "dangling_fk" in checks

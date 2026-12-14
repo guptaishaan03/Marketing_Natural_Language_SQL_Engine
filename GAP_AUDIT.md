@@ -31,8 +31,9 @@ Status after this pass in brackets.
    phase plan was never built. [SCANNER BUILT 2026-12-12 —
    src/nl_to_sql/data_quality.py checks duplicate PKs, dangling FKs,
    domain violations, NULL keys, name variants; clean on the seeded
-   DB and proven against planted corruption (tests). Still open:
-   wiring its flags into ask-time answers.]
+   DB and proven against planted corruption (tests). Ask-time
+   wiring CLOSED 2026-12-13: answers now carry data-quality
+   warnings for any finding on a table the answer reads.]
 6. **Single domain.** Everything is performance marketing. Spider and
    BIRD partially cover generality; the IR's metric machinery
    (ratios, funded-gateway) is domain-shaped by design and would need
@@ -59,7 +60,10 @@ Status after this pass in brackets.
    not built.]
 10. **Clarification is one-way.** ask.py prints readings for an
     ambiguous question but cannot accept the user's choice and
-    continue. C8's loop is half-built. [OPEN.]
+    continue. C8's loop is half-built. [CLOSED 2026-12-13 — live
+    mode now offers the readings, takes the user's pick (or a
+    --reading flag), appends it to the question in plain text, and
+    re-parses, at most 2 rounds; helpers unit-tested.]
 
 ## Parser / model
 11. **Fixed 3-shot prompting.** DAIL-SQL and successors show

@@ -27,6 +27,23 @@ DB = ROOT / "data/affiliati.db"
 from nl_to_sql.compiler import compile_intent  # noqa: E402
 from nl_to_sql.value_check import check_intent  # noqa: E402
 from nl_to_sql.audit import log_run  # noqa: E402
+from nl_to_sql.data_quality import scan as dq_scan  # noqa: E402
+
+_DQ_CACHE: dict = {}
+
+
+def dq_warnings_for(sql: str, db: Path) -> list:
+    """Gap-audit item 5, second half: a dirty database should warn,
+    not silently answer. Findings are attached when their table is
+    one the answer actually reads."""
+    key = str(db)
+    if key not in _DQ_CACHE:
+        try:
+            _DQ_CACHE[key] = dq_scan(db)["findings"]
+        except Exception:
+            _DQ_CACHE[key] = []
+    return [f for f in _DQ_CACHE[key]
+            if f["table"] and f["table"] in sql]
 
 
 def run_intent(intent: dict, db: Path = DB, question: str = "",
@@ -67,6 +84,7 @@ def run_intent(intent: dict, db: Path = DB, question: str = "",
             con = sqlite3.connect(db)
             rows = con.execute(sql).fetchall()
             out["rows"] = rows
+            out["dq_warnings"] = dq_warnings_for(sql, db)
     except Exception as e:  # compile/exec failure -> clean refusal
         error = f"{type(e).__name__}: {e}"
         stage = "failed"
@@ -84,6 +102,10 @@ def run_intent(intent: dict, db: Path = DB, question: str = "",
 
 
 def _print(res: dict) -> None:
+    for w in res.get("dq_warnings") or []:
+        print(f"  DATA QUALITY: {w['check']} in {w['table']}"
+              f"{'.' + w['column'] if w.get('column') else ''} "
+              f"(x{w.get('count', '?')}) — this answer reads that table")
     for r in res["repairs"]:
         print(f"  value snapped: {r['field']} {r['from']!r} -> {r['to']!r}")
     for f in res["flags"]:
@@ -103,11 +125,30 @@ def _print(res: dict) -> None:
         print(f"  ... {len(res['rows']) - 10} more rows")
 
 
+def reading_choices(intent: dict) -> list:
+    """Flatten an ambiguous intent's recorded readings into a
+    numbered choice list for the user."""
+    choices = []
+    for a in intent.get("ambiguity") or intent.get("ambiguities") or []:
+        for r in a.get("readings") or []:
+            choices.append(r)
+    return choices
+
+
+def augment_question(question: str, reading: str) -> str:
+    """The clarification loop (gap-audit item 10): the user's chosen
+    reading goes back into the question and the parser re-runs — the
+    choice is explicit in the text, never a hidden state flag."""
+    return f"{question} (By this I mean: {reading})"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("question", nargs="?")
     ap.add_argument("--demo", type=int, help="golden intent index (offline)")
     ap.add_argument("--intent", help="path to an intent JSON file (offline)")
+    ap.add_argument("--reading",
+                    help="the clarification reading you mean (live mode)")
     args = ap.parse_args()
     if args.demo is not None:
         rows = [json.loads(l) for l in
@@ -124,9 +165,25 @@ def main() -> int:
         ap.error("give a question, --demo N, or --intent file")
     sys.path.insert(0, str(ROOT / "evals"))
     from run_intent_parser import call_groq, extract_json, normalise
-    intent = normalise(extract_json(call_groq(args.question)))
-    print(f"Intent: {json.dumps(intent)[:300]}")
-    _print(run_intent(intent, question=args.question))
+    question = args.question
+    if args.reading:
+        question = augment_question(question, args.reading)
+    for round_ in range(3):  # clarification loop: at most 2 follow-ups
+        intent = normalise(extract_json(call_groq(question)))
+        print(f"Intent: {json.dumps(intent)[:300]}")
+        res = run_intent(intent, question=question)
+        _print(res)
+        if res["status"] != "ambiguous":
+            return 0
+        choices = reading_choices(intent)
+        if not choices or not sys.stdin.isatty():
+            return 0
+        for i, c in enumerate(choices, 1):
+            print(f"  {i}. {c}")
+        pick = input("Which do you mean? (number, blank to stop) ").strip()
+        if not pick.isdigit() or not (1 <= int(pick) <= len(choices)):
+            return 0
+        question = augment_question(args.question, choices[int(pick) - 1])
     return 0
 
 
